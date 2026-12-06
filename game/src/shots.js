@@ -25,7 +25,7 @@ export function applyStagedShotState(shotNumber, puzzleState, dialogState, input
   if (shotNumber === 1) {
     // Shot 1 (COVER — file 1-*, pertama menurut nama): kunci ditemukan, lukisan
     // bergeser, peti terbuka, 2 objek di inventory, Darma sudah berjalan ke peti.
-    // Satu-satunya frame dengan keenam elemen kriteria 1 sekaligus.
+    // Frame dengan keenam elemen kriteria 1 sekaligus (seperti shot 3).
     puzzleState.stage = PUZZLE_STAGES.OIL_FOUND;
     puzzleState.inventory = [ITEM_IDS.KEY, ITEM_IDS.OIL];
     puzzleState.selectedItem = ITEM_IDS.OIL;

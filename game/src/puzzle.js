@@ -102,7 +102,7 @@ export function evaluatePuzzleTransition(state, hotspotId) {
       return { kind: 'darma_remind_painting', speaker: 'Pak Darma' };
     }
     if (state.stage === PUZZLE_STAGES.KEY_FOUND) {
-      triggerActionFeedback(state, 'pak_darma', 'Pak Darma mengingat peti minyak di kanan');
+      triggerActionFeedback(state, 'pak_darma', 'Pak Darma mengingat kunci peninggalan ayahnya');
       return { kind: 'darma_after_key', speaker: 'Pak Darma' };
     }
     if (state.stage === PUZZLE_STAGES.OIL_FOUND) {
