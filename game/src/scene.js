@@ -32,8 +32,9 @@ export const LAMP = { x: 552, y: 34, w: 176, h: 168 };
 export const LAMP_CENTER_X = 640;
 export const LAMP_LENS_Y = 118;
 
-// Peti kayu jati berikat besi di kanan-bawah.
-export const CHEST = { x: 936, y: 288, w: 224, h: 92 };
+// Peti kayu jati berikat besi di kanan-bawah. Dasarnya di y 362 supaya
+// ada margin 6 px ke kotak dialog (tepi atas 368), tidak lagi menempel HUD.
+export const CHEST = { x: 936, y: 270, w: 224, h: 92 };
 
 // Jam barometer bundar di dinding kanan.
 export const BAROMETER = { x: 1130, y: 66, r: 34 };
@@ -42,12 +43,13 @@ export const BAROMETER = { x: 1130, y: 66, r: 34 };
 export const DARMA_HOME_X = 258;
 export const WALK_SPEED = 150;
 
-// HUD bawah: kotak dialog 84 px di atas strip inventory 20 px.
-export const DIALOG_BOX = { x: 16, y: 380, w: 1248, h: 60 };
-export const INVENTORY_STRIP = { x: 16, y: 444, w: 1248, h: 28 };
+// HUD bawah: kotak dialog 72 px (cukup untuk nama + 2 baris teks 16 px
+// dengan padding bawah) di atas strip inventory 32 px.
+export const DIALOG_BOX = { x: 16, y: 368, w: 1248, h: 72 };
+export const INVENTORY_STRIP = { x: 16, y: 444, w: 1248, h: 32 };
 export const INVENTORY_SLOTS = [
-  { x: 1000, y: 446, w: 118, h: 24 },
-  { x: 1124, y: 446, w: 118, h: 24 },
+  { x: 950, y: 447, w: 148, h: 26 },
+  { x: 1106, y: 447, w: 148, h: 26 },
 ];
 
 // Palet senja ruangan, satu tempat supaya render konsisten.

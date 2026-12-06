@@ -393,16 +393,17 @@ function drawLamp(ctx, game, time) {
   ctx.lineTo(cx, topY + 6);
   ctx.stroke();
 
-  // Tudung kuningan di atas lensa.
+  // Tudung kuningan di atas lensa, sedikit lebih lebar supaya lampu
+  // terbaca sebagai titik fokus ruangan.
   ctx.fillStyle = PALETTE.brassDark;
   ctx.beginPath();
-  ctx.moveTo(cx - 52, topY + 26);
-  ctx.quadraticCurveTo(cx, topY - 12, cx + 52, topY + 26);
+  ctx.moveTo(cx - 58, topY + 26);
+  ctx.quadraticCurveTo(cx, topY - 16, cx + 58, topY + 26);
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = PALETTE.brass;
   ctx.beginPath();
-  ctx.arc(cx, topY + 4, 7, 0, Math.PI * 2);
+  ctx.arc(cx, topY + 4, 8, 0, Math.PI * 2);
   ctx.fill();
 
   // Halo cahaya saat menyala.
@@ -412,19 +413,28 @@ function drawLamp(ctx, game, time) {
     halo.addColorStop(1, 'rgba(255, 210, 110, 0)');
     ctx.fillStyle = halo;
     ctx.fillRect(cx - 160, LAMP_LENS_Y - 160, 320, 320);
+  } else {
+    // Halo hangat halus bahkan sebelum menyala, supaya mata tertuju
+    // ke lampu dulu sebelum ke peti dan jam di sekelilingnya.
+    const idleHalo = ctx.createRadialGradient(cx, LAMP_LENS_Y, 10, cx, LAMP_LENS_Y, 175);
+    idleHalo.addColorStop(0, 'rgba(255, 205, 110, 0.20)');
+    idleHalo.addColorStop(0.55, 'rgba(255, 190, 90, 0.08)');
+    idleHalo.addColorStop(1, 'rgba(255, 190, 90, 0)');
+    ctx.fillStyle = idleHalo;
+    ctx.fillRect(cx - 180, LAMP_LENS_Y - 180, 360, 360);
   }
 
-  // Rangka kuningan lensa.
+  // Rangka kuningan lensa, diperbesar ~10% dari ukuran semula.
   ctx.fillStyle = PALETTE.brass;
   ctx.beginPath();
-  ctx.roundRect(cx - 58, LAMP_LENS_Y - 46, 116, 92, 12);
+  ctx.roundRect(cx - 64, LAMP_LENS_Y - 50, 128, 100, 13);
   ctx.fill();
   ctx.fillStyle = PALETTE.brassDark;
-  ctx.fillRect(cx - 58, LAMP_LENS_Y - 46, 116, 10);
-  ctx.fillRect(cx - 58, LAMP_LENS_Y + 36, 116, 10);
+  ctx.fillRect(cx - 64, LAMP_LENS_Y - 50, 128, 10);
+  ctx.fillRect(cx - 64, LAMP_LENS_Y + 40, 128, 10);
 
   // Kaca lensa: cincin Fresnel berlapis.
-  const lensGrad = ctx.createLinearGradient(cx - 48, 0, cx + 48, 0);
+  const lensGrad = ctx.createLinearGradient(cx - 54, 0, cx + 54, 0);
   if (lit) {
     lensGrad.addColorStop(0, '#FFF3C4');
     lensGrad.addColorStop(0.5, '#FFE9A8');
@@ -436,40 +446,40 @@ function drawLamp(ctx, game, time) {
   }
   ctx.fillStyle = lensGrad;
   ctx.beginPath();
-  ctx.roundRect(cx - 48, LAMP_LENS_Y - 36, 96, 72, 8);
+  ctx.roundRect(cx - 54, LAMP_LENS_Y - 40, 108, 80, 9);
   ctx.fill();
   ctx.strokeStyle = lit ? 'rgba(255, 250, 225, 0.9)' : 'rgba(60, 50, 30, 0.6)';
   ctx.lineWidth = 2;
   // Alur prisma horizontal khas lensa Fresnel + satu garis tegak tengah.
   for (let i = -3; i <= 3; i += 1) {
-    const ry = LAMP_LENS_Y + i * 10;
+    const ry = LAMP_LENS_Y + i * 11;
     ctx.beginPath();
-    ctx.moveTo(cx - 44, ry);
-    ctx.lineTo(cx + 44, ry);
+    ctx.moveTo(cx - 50, ry);
+    ctx.lineTo(cx + 50, ry);
     ctx.stroke();
   }
   ctx.beginPath();
-  ctx.moveTo(cx, LAMP_LENS_Y - 34);
-  ctx.lineTo(cx, LAMP_LENS_Y + 34);
+  ctx.moveTo(cx, LAMP_LENS_Y - 38);
+  ctx.lineTo(cx, LAMP_LENS_Y + 38);
   ctx.stroke();
   // Sorot putih miring di kaca.
   ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
   ctx.beginPath();
-  ctx.moveTo(cx - 34, LAMP_LENS_Y - 30);
-  ctx.lineTo(cx - 14, LAMP_LENS_Y - 30);
-  ctx.lineTo(cx - 30, LAMP_LENS_Y + 28);
-  ctx.lineTo(cx - 44, LAMP_LENS_Y + 28);
+  ctx.moveTo(cx - 38, LAMP_LENS_Y - 34);
+  ctx.lineTo(cx - 16, LAMP_LENS_Y - 34);
+  ctx.lineTo(cx - 34, LAMP_LENS_Y + 32);
+  ctx.lineTo(cx - 50, LAMP_LENS_Y + 32);
   ctx.closePath();
   ctx.fill();
 
   // Rumah sumbu + tangki minyak di bawah lensa.
   ctx.fillStyle = PALETTE.brassDark;
   ctx.beginPath();
-  ctx.roundRect(cx - 30, LAMP_LENS_Y + 46, 60, 26, 6);
+  ctx.roundRect(cx - 33, LAMP_LENS_Y + 48, 66, 26, 6);
   ctx.fill();
   ctx.fillStyle = PALETTE.brass;
   ctx.beginPath();
-  ctx.arc(cx, LAMP_LENS_Y + 59, 5, 0, Math.PI * 2);
+  ctx.arc(cx, LAMP_LENS_Y + 61, 5, 0, Math.PI * 2);
   ctx.fill();
 
   // Api kecil di sumbu saat menyala.
@@ -733,13 +743,15 @@ function drawDialogBox(ctx, game) {
   ctx.fillStyle = 'rgba(247, 201, 109, 0.4)';
   ctx.fillRect(box.x + 16, box.y + 25, nameW, 1);
 
-  // Teks dialog: dibungkus maksimal dua baris, masing-masing 19 px turun.
+  // Teks dialog: dibungkus maksimal dua baris 16 px, baseline 44 dan 62
+  // di kotak 72 px — baris kedua berakhir ~66 px, masih di dalam kotak
+  // dengan padding bawah 6 px.
   ctx.fillStyle = PALETTE.dialogText;
-  ctx.font = '16.5px Georgia, serif';
+  ctx.font = '16px Georgia, serif';
   const measure = (s) => ctx.measureText(s).width;
   const lines = wrapText(game.dialog.text, box.w - 190, measure).slice(0, 2);
   lines.forEach((line, i) => {
-    ctx.fillText(line, box.x + 16, box.y + 45 + i * 19);
+    ctx.fillText(line, box.x + 16, box.y + 44 + i * 18);
   });
 
   // 4 pip tahap cerita di kanan kotak dialog.
@@ -760,45 +772,63 @@ function drawDialogBox(ctx, game) {
   ctx.restore();
 }
 
-/** Strip inventory: 2 slot + label + ikon benda yang sudah didapat. */
+/** Strip inventory: 2 slot besar berborder kuningan + label + status item. */
 function drawInventoryStrip(ctx, game) {
   const strip = INVENTORY_STRIP;
   ctx.save();
-  ctx.fillStyle = 'rgba(10, 14, 24, 0.85)';
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.9)';
   ctx.fillRect(strip.x, strip.y, strip.w, strip.h);
-  ctx.fillStyle = 'rgba(246, 238, 220, 0.6)';
-  ctx.font = '12px Georgia, serif';
-  ctx.fillText('Tas Magang  [1] [2]', strip.x + 8, strip.y + 18);
+  ctx.strokeStyle = 'rgba(217, 164, 65, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(strip.x + 0.5, strip.y + 0.5, strip.w - 1, strip.h - 1);
+  ctx.fillStyle = PALETTE.speakerGold;
+  ctx.font = 'bold 13px Georgia, serif';
+  ctx.fillText('TAS MAGANG (2 SLOT)', strip.x + 8, strip.y + 21);
+  ctx.fillStyle = 'rgba(246, 238, 220, 0.55)';
+  ctx.font = '11px Georgia, serif';
+  ctx.fillText('[1] [2]', strip.x + 168, strip.y + 21);
 
   INVENTORY_SLOTS.forEach((slot, index) => {
     const item = ITEMS[index];
     const owned = item.id === 'key' ? game.puzzle.keyTaken : game.puzzle.oilTaken;
     const selected = game.inventory.selected === item.id;
+    // Status item: belum didapat, siap dipakai, atau sudah dipakai.
+    let status = 'Belum didapat';
+    if (owned) {
+      const used = item.id === 'key' ? game.puzzle.chestOpen : game.puzzle.lampLit;
+      status = used ? 'Sudah dipakai' : 'Siap digunakan';
+    }
     ctx.save();
     if (owned) {
-      ctx.fillStyle = selected ? 'rgba(217, 164, 65, 0.35)' : 'rgba(217, 164, 65, 0.14)';
+      ctx.fillStyle = selected ? 'rgba(217, 164, 65, 0.35)' : 'rgba(217, 164, 65, 0.16)';
       ctx.beginPath();
       ctx.roundRect(slot.x, slot.y, slot.w, slot.h, 4);
       ctx.fill();
       ctx.strokeStyle = selected ? '#FFE9A8' : PALETTE.brass;
-      ctx.lineWidth = selected ? 2.5 : 1.5;
+      ctx.lineWidth = selected ? 2.5 : 2;
       ctx.stroke();
-      if (item.id === 'key') drawKeyIcon(ctx, slot.x + 12, slot.y + 12, 0.5);
-      else drawOilBottle(ctx, slot.x + 12, slot.y + 12, 0.5);
+      if (item.id === 'key') drawKeyIcon(ctx, slot.x + 12, slot.y + 13, 0.5);
+      else drawOilBottle(ctx, slot.x + 12, slot.y + 13, 0.5);
       ctx.fillStyle = PALETTE.dialogText;
+      ctx.font = 'bold 11px Georgia, serif';
+      ctx.fillText(item.name, slot.x + 30, slot.y + 11);
+      ctx.fillStyle = 'rgba(246, 238, 220, 0.8)';
       ctx.font = '10px Georgia, serif';
-      ctx.fillText(item.name, slot.x + 24, slot.y + 16);
+      ctx.fillText(status, slot.x + 30, slot.y + 22);
     } else {
-      ctx.strokeStyle = 'rgba(246, 238, 220, 0.35)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1;
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.55)';
       ctx.beginPath();
       ctx.roundRect(slot.x, slot.y, slot.w, slot.h, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(246, 238, 220, 0.5)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(246, 238, 220, 0.4)';
-      ctx.font = '11px Georgia, serif';
-      ctx.fillText(item.name, slot.x + 10, slot.y + 16);
+      ctx.fillStyle = 'rgba(246, 238, 220, 0.6)';
+      ctx.font = 'bold 11px Georgia, serif';
+      ctx.fillText(item.name, slot.x + 10, slot.y + 11);
+      ctx.fillStyle = 'rgba(246, 238, 220, 0.45)';
+      ctx.font = '10px Georgia, serif';
+      ctx.fillText(status, slot.x + 10, slot.y + 22);
     }
     ctx.restore();
   });
@@ -868,12 +898,13 @@ function drawEndingBanner(ctx, game) {
   ctx.restore();
 }
 
-/** Kursor kustom: panah kecil + kata kerja di sampingnya. */
+/** Kursor kustom: panah kecil + kata kerja di sampingnya (di luar hotspot). */
 function drawCursor(ctx, game, time) {
   const mouse = game.mouse;
   if (!mouse.inside && !game.cursorOverride) return;
   const x = game.cursorOverride ? game.cursorOverride.x : mouse.x;
   const y = game.cursorOverride ? game.cursorOverride.y : mouse.y;
+  const hoveringHotspot = game.hover !== null;
   const verb = game.cursorOverride
     ? game.cursorOverride.verb
     : (game.hover ? cursorVerb(game.hover, game.puzzle) : 'Jalan');
@@ -894,15 +925,26 @@ function drawCursor(ctx, game, time) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  // Label kata kerja.
-  ctx.font = 'bold 13px Georgia, serif';
-  const tw = ctx.measureText(verb).width;
-  ctx.fillStyle = 'rgba(13, 20, 33, 0.92)';
-  ctx.beginPath();
-  ctx.roundRect(x + 16, y + 12, tw + 12, 20, 5);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.speakerGold;
-  ctx.fillText(verb, x + 22, y + 26);
+  if (hoveringHotspot) {
+    // Di atas hotspot, pill di atas hotspot yang membawa teks aksinya —
+    // kursor hanya menampilkan cincin emas tanpa kata kerja, supaya
+    // tidak ada dua label sekaligus.
+    ctx.strokeStyle = 'rgba(217, 164, 65, 0.95)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x + 7, y + 9, 13, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    // Label kata kerja, hanya di luar hotspot.
+    ctx.font = 'bold 13px Georgia, serif';
+    const tw = ctx.measureText(verb).width;
+    ctx.fillStyle = 'rgba(13, 20, 33, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(x + 16, y + 12, tw + 12, 20, 5);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.speakerGold;
+    ctx.fillText(verb, x + 22, y + 26);
+  }
   ctx.restore();
 }
 
