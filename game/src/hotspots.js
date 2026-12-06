@@ -46,6 +46,19 @@ export function getHotspotBounds(spot, puzzleState) {
 }
 
 /**
+ * Target langkah Darma saat sebuah hotspot diklik: berdiri di sisi objek
+ * TANPA menutupi hotspot lain. Lukisan & peti: 200 px di kiri jangkar.
+ * Lampu: 200 px di KANAN jangkar (840) — target kiri (440) menutupi lukisan
+ * (bounds Darma 368–520 vs lukisan 348–428) hingga tak bisa diklik.
+ */
+export function getWalkTargetForHotspot(hotspotId) {
+  const targets = { lukisan: 188, lampu: 840, peti: 848 };
+  const target = targets[hotspotId];
+  if (target === undefined) return null;
+  return target;
+}
+
+/**
  * Mengembalikan hotspot di bawah koordinat pointer (x, y), atau null.
  */
 export function hitTestHotspot(x, y, puzzleState) {

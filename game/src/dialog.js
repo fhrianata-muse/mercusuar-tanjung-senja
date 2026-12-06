@@ -22,12 +22,12 @@ const DIALOG_LINES = Object.freeze({
   darma_after_key: {
     speaker: 'Pak Darma',
     portrait: 'darma',
-    text: 'Nah, itu dia Kunci Kuningan peninggalan ayahku! Cepat buka peti kayu di sudut kanan bawah untuk mengambil minyak lampu.',
+    text: 'Nah, itu dia Kunci Kuningan peninggalan ayahku! Peti minyak itu sudah lama menunggu — kau tahu apa yang harus dilakukan dengan kunci ini.',
   },
   darma_after_oil: {
     speaker: 'Pak Darma',
     portrait: 'darma',
-    text: 'Syukurlah botol minyak cadangan masih penuh. Tuang ke tangki mekanisme lampu kuningan di tengah dan nyalakan sumbunya!',
+    text: 'Syukurlah botol minyak cadangan masih penuh. Mekanisme lampu itu sudah lama kering — kau yang memegang botolnya, Nak.',
   },
   darma_victory: {
     speaker: 'Pak Darma',

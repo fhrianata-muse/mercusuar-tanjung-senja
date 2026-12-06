@@ -2,6 +2,7 @@
 // Mengelola state utama, loop animasi deterministik, interaksi, dan mode screenshot ?shot=1|2|3.
 
 import { createDialogState, setDialogByKey } from './dialog.js';
+import { getWalkTargetForHotspot } from './hotspots.js';
 import { bindGameInput, createInputState } from './input.js';
 import {
   createInitialPuzzleState,
@@ -54,16 +55,6 @@ function stepDarmaWalk(puzzleState, dt) {
   puzzleState.darmaX += diff > 0 ? step : -step;
   puzzleState.walking = true;
   puzzleState.walkPhase += dt * 2.2;
-}
-
-/**
- * Target langkah Darma saat sebuah hotspot diklik: berdiri 200 px di kiri
- * jangkar hotspot agar tidak menutupi objek yang diklik.
- */
-export function getWalkTargetForHotspot(hotspotId) {
-  const anchorX = { lukisan: 388, lampu: 640, peti: 1048 }[hotspotId];
-  if (anchorX === undefined) return null;
-  return Math.max(120, Math.min(1000, anchorX - 200));
 }
 
 /**
