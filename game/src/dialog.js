@@ -128,7 +128,7 @@ export function keyFoundDialogue() {
 export function oilFoundDialogue() {
   return {
     speaker: 'Magang',
-    text: 'Minyak Lampu! Botolnya penuh, masih tersegel. Ini yang dicari Pak Darma.',
+    text: 'Minyak Lampu! Botolnya penuh, masih tersegel. Ini yang kucari.',
   };
 }
 

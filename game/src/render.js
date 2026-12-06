@@ -614,15 +614,16 @@ function drawBarometer(ctx, game, time) {
   ctx.restore();
 }
 
-/** Judul kecil di kiri-atas layar. */
+/** Judul lokasi kiri-atas: plakat 17 px emas pekat + subjudul 13 px terang,
+ * supaya terbaca tegas dari jauh. */
 function drawTitle(ctx) {
   ctx.save();
-  ctx.font = 'bold 15px Georgia, serif';
-  ctx.fillStyle = 'rgba(247, 201, 109, 0.95)';
+  ctx.font = 'bold 17px Georgia, serif';
+  ctx.fillStyle = '#F7C96D';
   ctx.fillText('Mercusuar Tanjung Senja', 18, 24);
-  ctx.fillStyle = 'rgba(246, 238, 220, 0.55)';
-  ctx.font = '12px Georgia, serif';
-  ctx.fillText('magang penjaga mercusuar', 18, 42);
+  ctx.fillStyle = 'rgba(246, 238, 220, 0.8)';
+  ctx.font = '13px Georgia, serif';
+  ctx.fillText('magang penjaga mercusuar', 18, 43);
   ctx.restore();
 }
 
@@ -676,20 +677,25 @@ function drawHotspots(ctx, game, time) {
       ctx.arc(px, py, 5, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Label aksi di atas hotspot saat hover atau fokus keyboard.
+    // Label aksi di atas hotspot saat hover atau fokus keyboard: pill
+    // gelap pekat berborder kuningan, teks emas terang 14 px, supaya
+    // kontrasnya tegas dan terbaca dari jauh.
     if (isHover || isFocus) {
       const verb = cursorVerb(id, game.puzzle);
       const label = verb + ': ' + hotspotName(id);
-      ctx.font = 'bold 13px Georgia, serif';
+      ctx.font = 'bold 14px Georgia, serif';
       const tw = ctx.measureText(label).width;
       const lx = Math.max(8, Math.min(1280 - tw - 20, box.x + box.w / 2 - tw / 2 - 6));
       const ly = Math.max(8, box.y - 26);
-      ctx.fillStyle = 'rgba(13, 20, 33, 0.92)';
+      ctx.fillStyle = 'rgba(13, 20, 33, 0.95)';
       ctx.beginPath();
       ctx.roundRect(lx, ly, tw + 12, 20, 5);
       ctx.fill();
-      ctx.fillStyle = PALETTE.speakerGold;
-      ctx.fillText(label, lx + 6, ly + 14);
+      ctx.strokeStyle = 'rgba(217, 164, 65, 0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.brassLight;
+      ctx.fillText(label, lx + 6, ly + 15);
     }
     ctx.restore();
   }
@@ -859,13 +865,17 @@ function drawToast(ctx, game, time) {
   ctx.restore();
 }
 
-/** Spanduk akhir SENJA TERJAGA + tombol Main Lagi. */
+/** Spanduk akhir SENJA TERJAGA + tombol Main Lagi, di kanan-atas (x 900–1260,
+ * y 18–144) supaya lentera, berkas, dan lukisan tetap terlihat penuh saat
+ * lampu menyala. Judul + baris teks (maks 2 baris) + tombol bertumpuk rapi.
+ * Batas klik tombol diperbarui di sini lewat game.restartButton. */
 function drawEndingBanner(ctx, game) {
   const banner = endingBanner();
-  const bw = 560;
-  const bh = 110;
-  const bx = (1280 - bw) / 2;
-  const by = 130;
+  const bw = 360;
+  const bh = 126;
+  const bx = 900;
+  const by = 18;
+  const cx = bx + bw / 2;
   ctx.save();
   ctx.fillStyle = 'rgba(8, 12, 24, 0.88)';
   ctx.beginPath();
@@ -877,12 +887,16 @@ function drawEndingBanner(ctx, game) {
   ctx.fillStyle = PALETTE.brassLight;
   ctx.font = 'bold 34px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText(banner.title, 640, by + 46);
+  ctx.fillText(banner.title, cx, by + 38);
   ctx.fillStyle = PALETTE.dialogText;
   ctx.font = '15px Georgia, serif';
-  ctx.fillText(banner.line, 640, by + 72);
+  const measure = (s) => ctx.measureText(s).width;
+  const lines = wrapText(banner.line, bw - 28, measure).slice(0, 2);
+  lines.forEach((line, i) => {
+    ctx.fillText(line, cx, by + 62 + i * 18);
+  });
   // Tombol Main Lagi.
-  const btn = { x: 640 - 70, y: by + 82, w: 140, h: 24 };
+  const btn = { x: cx - 70, y: by + 92, w: 140, h: 24 };
   game.restartButton = btn;
   const hovered = game.mouse.inside
     && game.mouse.x >= btn.x && game.mouse.x <= btn.x + btn.w
@@ -893,12 +907,13 @@ function drawEndingBanner(ctx, game) {
   ctx.fill();
   ctx.fillStyle = '#1A1410';
   ctx.font = 'bold 14px Georgia, serif';
-  ctx.fillText(banner.button, 640, btn.y + 17);
+  ctx.fillText(banner.button, cx, btn.y + 17);
   ctx.textAlign = 'left';
   ctx.restore();
 }
 
-/** Kursor kustom: panah kecil + kata kerja di sampingnya (di luar hotspot). */
+/** Kursor kustom: panah kecil + kata kerja di sampingnya (di luar hotspot),
+ * atau di bawah kursor saat di atas hotspot (pill di atas hotspot tetap ada). */
 function drawCursor(ctx, game, time) {
   const mouse = game.mouse;
   if (!mouse.inside && !game.cursorOverride) return;
@@ -926,14 +941,22 @@ function drawCursor(ctx, game, time) {
   ctx.fill();
   ctx.stroke();
   if (hoveringHotspot) {
-    // Di atas hotspot, pill di atas hotspot yang membawa teks aksinya —
-    // kursor hanya menampilkan cincin emas tanpa kata kerja, supaya
-    // tidak ada dua label sekaligus.
+    // Di atas hotspot: cincin emas di kursor + label kata kerja DI BAWAH
+    // kursor (+26 px vertikal), supaya tidak bertumpuk dengan pill di
+    // atas hotspot yang membawa teks aksinya.
     ctx.strokeStyle = 'rgba(217, 164, 65, 0.95)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(x + 7, y + 9, 13, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.font = 'bold 13px Georgia, serif';
+    const tw = ctx.measureText(verb).width;
+    ctx.fillStyle = 'rgba(13, 20, 33, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(x + 16, y + 26, tw + 12, 20, 5);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.speakerGold;
+    ctx.fillText(verb, x + 22, y + 40);
   } else {
     // Label kata kerja, hanya di luar hotspot.
     ctx.font = 'bold 13px Georgia, serif';

@@ -27,8 +27,11 @@ export const STAIRS = { x: 30, y: 60, w: 150, h: 292 };
 // Lukisan pinisi di dinding batu kiri-tengah.
 export const PAINTING = { x: 348, y: 112, w: 80, h: 104 };
 
-// Lampu Fresnel kuningan, titik fokus scene, di tengah-atas.
-export const LAMP = { x: 552, y: 34, w: 176, h: 168 };
+// Lampu Fresnel kuningan, titik fokus scene, di tengah-atas. y 48 supaya
+// tudung (puncak kurva di y+5 = 53) utuh di bawah puncak lengkung jendela
+// (y 41) — sebelumnya di y 34 tudung terpotong bingkai lengkung. Lensa
+// tetap di LAMP_LENS_Y 118, jendela tidak berubah.
+export const LAMP = { x: 552, y: 48, w: 176, h: 168 };
 export const LAMP_CENTER_X = 640;
 export const LAMP_LENS_Y = 118;
 
