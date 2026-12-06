@@ -35,11 +35,22 @@ export const HOTSPOTS = Object.freeze([
 ]);
 
 /**
+ * Mengembalikan batas hotspot; batas Pak Darma mengikuti posisi berjalannya (darmaX),
+ * agar klik tetap mengenai Darma di mana pun ia berdiri.
+ */
+export function getHotspotBounds(spot, puzzleState) {
+  if (spot.id === 'pak_darma' && puzzleState && typeof puzzleState.darmaX === 'number') {
+    return { x: puzzleState.darmaX - 72, y: 108, w: 152, h: 242 };
+  }
+  return spot.bounds;
+}
+
+/**
  * Mengembalikan hotspot di bawah koordinat pointer (x, y), atau null.
  */
-export function hitTestHotspot(x, y) {
+export function hitTestHotspot(x, y, puzzleState) {
   for (const spot of HOTSPOTS) {
-    const b = spot.bounds;
+    const b = getHotspotBounds(spot, puzzleState);
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
       return spot;
     }
@@ -142,14 +153,15 @@ export function drawHotspotAffordances(ctx, puzzleState, hoveredHotspotId, timeS
 
     if (!showHintGlow) continue;
 
-    const b = spot.bounds;
+    const b = getHotspotBounds(spot, puzzleState);
     ctx.save();
 
-    // Penanda sudut kuningan bergaya piringan instrumen maritim (tampak jelas tapi menyatu dengan lukisan)
-    const cornerLen = isHovered ? 16 : 11;
-    const alpha = isHovered ? 0.95 : isPulsing ? 0.9 : 0.42 + pulse * 0.22;
+    // Penanda sudut kuningan bergaya piringan instrumen maritim — tebal dan terang
+    // agar langsung terbaca sebagai "bisa dipakai" bahkan di cover 768 px.
+    const cornerLen = isHovered ? 18 : 15;
+    const alpha = isHovered ? 0.97 : isPulsing ? 0.95 : 0.8 + pulse * 0.15;
     ctx.strokeStyle = isHovered ? '#ffe08b' : `rgba(240, 194, 108, ${alpha.toFixed(2)})`;
-    ctx.lineWidth = isHovered ? 2.6 : 1.6;
+    ctx.lineWidth = isHovered ? 3.0 : 2.6;
 
     // Sudut kiri-atas
     ctx.beginPath();
@@ -175,8 +187,8 @@ export function drawHotspotAffordances(ctx, puzzleState, hoveredHotspotId, timeS
       const pipX = b.x + b.w - 10;
       const pipY = b.y + 10;
       ctx.beginPath();
-      ctx.arc(pipX, pipY, isHovered ? 5.5 : 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = isHovered ? '#ffe8a3' : `rgba(246, 200, 105, ${(0.65 + pulse * 0.3).toFixed(2)})`;
+      ctx.arc(pipX, pipY, isHovered ? 6.0 : 5.0, 0, Math.PI * 2);
+      ctx.fillStyle = isHovered ? '#ffe8a3' : `rgba(246, 200, 105, ${(0.8 + pulse * 0.18).toFixed(2)})`;
       ctx.fill();
       ctx.lineWidth = 1.4;
       ctx.strokeStyle = '#1b1409';
@@ -195,14 +207,18 @@ export function drawHotspotAffordances(ctx, puzzleState, hoveredHotspotId, timeS
       ctx.stroke();
     }
 
-    // Lencana nama hotspot saat disorot
+    // Lencana nama hotspot saat disorot (jangkar mengikuti Darma bila ia sudah berjalan)
     if (isHovered) {
       const action = getHotspotActionPrompt(spot, puzzleState);
+      const anchorX =
+        spot.id === 'pak_darma' && typeof puzzleState.darmaX === 'number'
+          ? puzzleState.darmaX + 6
+          : spot.anchor.x;
       ctx.font = 'bold 13px Georgia, "Times New Roman", serif';
       const textW = ctx.measureText(action.label).width;
       const pillW = textW + 24;
       const pillH = 26;
-      const pillX = Math.max(16, Math.min(1264 - pillW, spot.anchor.x - pillW / 2));
+      const pillX = Math.max(16, Math.min(1264 - pillW, anchorX - pillW / 2));
       const pillY = Math.max(10, spot.anchor.y - pillH - 4);
 
       ctx.fillStyle = 'rgba(13, 20, 33, 0.92)';

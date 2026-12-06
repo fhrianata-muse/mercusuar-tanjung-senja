@@ -23,32 +23,9 @@ export function parseShotNumber(searchString) {
  */
 export function applyStagedShotState(shotNumber, puzzleState, dialogState, inputState) {
   if (shotNumber === 1) {
-    // Shot 1 (Cover): awal permainan — dialog Pak Darma, 3 hotspot jelas aktif, inventory kosong bergaris putus-putus
-    puzzleState.stage = PUZZLE_STAGES.INTRO;
-    puzzleState.inventory = [];
-    puzzleState.selectedItem = null;
-    puzzleState.paintingShifted = false;
-    puzzleState.chestOpen = false;
-    puzzleState.lampLit = false;
-    puzzleState.keyUsed = false;
-    puzzleState.oilUsed = false;
-    puzzleState.pulseHotspotId = null;
-    puzzleState.pulseTimer = 0;
-    puzzleState.lastActionToast = '';
-    puzzleState.toastTimer = 0;
-
-    setDialogByKey(dialogState, 'opening');
-
-    inputState.pointerX = 292;
-    inputState.pointerY = 205;
-    inputState.hoveredHotspotId = 'pak_darma';
-    inputState.hoveredSlotIndex = -1;
-    inputState.hoveredRestart = false;
-    return 1.4;
-  }
-
-  if (shotNumber === 2) {
-    // Shot 2 (Tengah): kunci ditemukan, lukisan bergeser, peti terbuka, Minyak Lampu di tas (2 objek tampil di strip!)
+    // Shot 1 (COVER — file 1-*, pertama menurut nama): kunci ditemukan, lukisan
+    // bergeser, peti terbuka, 2 objek di inventory, Darma sudah berjalan ke peti.
+    // Satu-satunya frame dengan keenam elemen kriteria 1 sekaligus.
     puzzleState.stage = PUZZLE_STAGES.OIL_FOUND;
     puzzleState.inventory = [ITEM_IDS.KEY, ITEM_IDS.OIL];
     puzzleState.selectedItem = ITEM_IDS.OIL;
@@ -61,6 +38,12 @@ export function applyStagedShotState(shotNumber, puzzleState, dialogState, input
     puzzleState.pulseTimer = 0.45;
     puzzleState.lastActionToast = '+ Minyak Lampu diambil dari peti kayu';
     puzzleState.toastTimer = 2.0;
+    // Darma berdiri di kiri peti (berjalan ke sana: target 1048-200=848), pose mid-stride
+    puzzleState.darmaX = 848;
+    puzzleState.walkTargetX = null;
+    puzzleState.walking = true;
+    puzzleState.walkPhase = 0.5;
+    puzzleState.footstepRipple = { x: 848, y: 347, timer: 0.2 };
 
     setDialogByKey(dialogState, 'darma_after_oil');
 
@@ -70,6 +53,36 @@ export function applyStagedShotState(shotNumber, puzzleState, dialogState, input
     inputState.hoveredSlotIndex = -1;
     inputState.hoveredRestart = false;
     return 2.8;
+  }
+
+  if (shotNumber === 2) {
+    // Shot 2: awal permainan — dialog Pak Darma, 3 hotspot jelas aktif, inventory kosong
+    puzzleState.stage = PUZZLE_STAGES.INTRO;
+    puzzleState.inventory = [];
+    puzzleState.selectedItem = null;
+    puzzleState.paintingShifted = false;
+    puzzleState.chestOpen = false;
+    puzzleState.lampLit = false;
+    puzzleState.keyUsed = false;
+    puzzleState.oilUsed = false;
+    puzzleState.pulseHotspotId = null;
+    puzzleState.pulseTimer = 0;
+    puzzleState.lastActionToast = '';
+    puzzleState.toastTimer = 0;
+    puzzleState.darmaX = 258;
+    puzzleState.walkTargetX = null;
+    puzzleState.walking = false;
+    puzzleState.walkPhase = 0;
+    puzzleState.footstepRipple = null;
+
+    setDialogByKey(dialogState, 'opening');
+
+    inputState.pointerX = 292;
+    inputState.pointerY = 205;
+    inputState.hoveredHotspotId = 'pak_darma';
+    inputState.hoveredSlotIndex = -1;
+    inputState.hoveredRestart = false;
+    return 1.4;
   }
 
   // Shot 3 (Akhir): lampu menyala, sorot emas menyapu laut senja, layar akhir "Senja Terjaga"
@@ -85,6 +98,11 @@ export function applyStagedShotState(shotNumber, puzzleState, dialogState, input
   puzzleState.pulseTimer = 0;
   puzzleState.lastActionToast = '';
   puzzleState.toastTimer = 0;
+  puzzleState.darmaX = 258;
+  puzzleState.walkTargetX = null;
+  puzzleState.walking = false;
+  puzzleState.walkPhase = 0;
+  puzzleState.footstepRipple = null;
 
   setDialogByKey(dialogState, 'lamp_ignited');
 

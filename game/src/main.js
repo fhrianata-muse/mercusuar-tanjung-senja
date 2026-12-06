@@ -35,6 +35,38 @@ function stepVisualTimers(puzzleState, dt) {
 }
 
 /**
+ * Menggerakkan Pak Darma menuju titik klik dengan kecepatan tetap (150 px/detik).
+ * Berhenti tepat di target; fase langkah maju 2,2 putaran/detik selama berjalan.
+ */
+function stepDarmaWalk(puzzleState, dt) {
+  if (puzzleState.walkTargetX === null || puzzleState.walkTargetX === undefined) {
+    puzzleState.walking = false;
+    return;
+  }
+  const diff = puzzleState.walkTargetX - puzzleState.darmaX;
+  const step = 150 * dt;
+  if (Math.abs(diff) <= step) {
+    puzzleState.darmaX = puzzleState.walkTargetX;
+    puzzleState.walkTargetX = null;
+    puzzleState.walking = false;
+    return;
+  }
+  puzzleState.darmaX += diff > 0 ? step : -step;
+  puzzleState.walking = true;
+  puzzleState.walkPhase += dt * 2.2;
+}
+
+/**
+ * Target langkah Darma saat sebuah hotspot diklik: berdiri 200 px di kiri
+ * jangkar hotspot agar tidak menutupi objek yang diklik.
+ */
+export function getWalkTargetForHotspot(hotspotId) {
+  const anchorX = { lukisan: 388, lampu: 640, peti: 1048 }[hotspotId];
+  if (anchorX === undefined) return null;
+  return Math.max(120, Math.min(1000, anchorX - 200));
+}
+
+/**
  * Memulai permainan pada elemen kanvas 1280x480.
  */
 export function startMercusuarGame() {
@@ -61,6 +93,11 @@ export function startMercusuarGame() {
   bindGameInput(canvas, inputState, puzzleState, {
     getRestartBounds: getRestartButtonBounds,
     onHotspotClick(hotspotId) {
+      // Darma berjalan mendekati objek yang diklik; aksi puzzle tetap menjawab seketika.
+      const walkTarget = getWalkTargetForHotspot(hotspotId);
+      if (walkTarget !== null) {
+        puzzleState.walkTargetX = walkTarget;
+      }
       const outcome = evaluatePuzzleTransition(puzzleState, hotspotId);
       if (outcome.kind !== 'none') {
         setDialogByKey(dialogState, outcome.kind);
@@ -89,6 +126,7 @@ export function startMercusuarGame() {
     elapsedSec += dt;
 
     stepVisualTimers(puzzleState, dt);
+    stepDarmaWalk(puzzleState, dt);
     renderGameFrame(ctx, sceneCache, puzzleState, dialogState, inputState, elapsedSec);
     window.requestAnimationFrame(animationTick);
   }

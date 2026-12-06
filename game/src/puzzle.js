@@ -28,6 +28,11 @@ export function createInitialPuzzleState() {
     keyUsed: false,
     oilUsed: false,
     talkCount: 0,
+    // Posisi berjalan Pak Darma: ia berjalan ke titik klik / hotspot yang diklik.
+    darmaX: 258,
+    walkTargetX: null,
+    walking: false,
+    walkPhase: 0,
     inspected: {
       pak_darma: false,
       lukisan: false,
@@ -89,11 +94,11 @@ export function evaluatePuzzleTransition(state, hotspotId) {
 
     if (state.stage === PUZZLE_STAGES.INTRO) {
       state.stage = PUZZLE_STAGES.HINT_GIVEN;
-      triggerActionFeedback(state, 'pak_darma', 'Petunjuk didapat: periksa Lukisan Pinisi');
+      triggerActionFeedback(state, 'pak_darma', 'Petunjuk didapat: ada yang tersembunyi di ruangan ini');
       return { kind: 'darma_hint', speaker: 'Pak Darma' };
     }
     if (state.stage === PUZZLE_STAGES.HINT_GIVEN) {
-      triggerActionFeedback(state, 'pak_darma', 'Pak Darma menunjuk lukisan di dinding batu');
+      triggerActionFeedback(state, 'pak_darma', 'Pak Darma menunjuk dinding batu di sekitarku');
       return { kind: 'darma_remind_painting', speaker: 'Pak Darma' };
     }
     if (state.stage === PUZZLE_STAGES.KEY_FOUND) {

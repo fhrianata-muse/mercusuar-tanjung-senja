@@ -5,13 +5,18 @@
  * Menggambar Pak Darma berdiri di sisi kiri dekat tangga spiral dengan animasi idle deterministik.
  */
 export function drawPakDarmaSilhouette(ctx, puzzleState, pointerPos, timeSec) {
-  const baseX = 258;
+  // Posisi kaki mengikuti langkah berjalan; bila diam, kembali ke titik awal 258.
+  const baseX = typeof puzzleState.darmaX === 'number' ? puzzleState.darmaX : 258;
   const baseY = 344;
   const lampLit = puzzleState.lampLit;
 
   // Gerak napas halus dan ayunan mantel deterministik berbasis waktu
   const breath = Math.sin(timeSec * 1.8) * 1.8;
   const coatSway = Math.sin(timeSec * 1.15) * 2.2;
+  // Saat berjalan: langkah bergantian + badan naik-turun kecil tiap langkah
+  const walking = !!puzzleState.walking;
+  const stride = walking ? Math.sin(puzzleState.walkPhase * Math.PI * 2) * 9 : 0;
+  const stepBob = walking ? -Math.abs(Math.sin(puzzleState.walkPhase * Math.PI * 2)) * 3 : 0;
   const gestureLift =
     puzzleState.stage >= 4
       ? -14 + Math.sin(timeSec * 2.2) * 3
@@ -29,12 +34,15 @@ export function drawPakDarmaSilhouette(ctx, puzzleState, pointerPos, timeSec) {
   ctx.ellipse(baseX, baseY + 3, 44, 10, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Sepatu bot pelaut tua
+  // Sepatu bot pelaut tua — melangkah bergantian saat berjalan
   ctx.fillStyle = '#12151f';
   ctx.beginPath();
-  ctx.ellipse(baseX - 15, baseY - 2, 16, 7, -0.08, 0, Math.PI * 2);
-  ctx.ellipse(baseX + 18, baseY - 1, 17, 7, 0.08, 0, Math.PI * 2);
+  ctx.ellipse(baseX - 15 + stride, baseY - 2, 16, 7, -0.08, 0, Math.PI * 2);
+  ctx.ellipse(baseX + 18 - stride, baseY - 1, 17, 7, 0.08, 0, Math.PI * 2);
   ctx.fill();
+
+  // Badan naik-turun kecil mengikuti langkah (sepatu tetap menapak lantai)
+  ctx.translate(0, stepBob);
 
   // Mantel hujan panjang (oilskin greatcoat) — siluet lonceng tegas
   const coatGrad = ctx.createLinearGradient(baseX - 46, baseY - 160, baseX + 54, baseY - 20);

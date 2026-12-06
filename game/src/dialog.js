@@ -12,12 +12,12 @@ const DIALOG_LINES = Object.freeze({
   darma_hint: {
     speaker: 'Pak Darma',
     portrait: 'darma',
-    text: 'Ah, hampir lupa! Kunci kuningan peti minyak kuselipkan di balik lukisan pinisi tua di dinding batu sebelah sana.',
+    text: 'Ah, hampir lupa! Kunci kuningan peti minyak kusimpan di suatu tempat di ruangan ini. Perhatikan baik-baik dinding dan perabotnya, Nak—ada yang tidak beres sejak badai tahun lalu.',
   },
   darma_remind_painting: {
     speaker: 'Pak Darma',
     portrait: 'darma',
-    text: 'Coba geser lukisan kapal pinisi di sebelah kananku. Sejak badai tahun lalu, di situlah kunci peti aman dari karat.',
+    text: 'Coba perhatikan dinding batu di sekitarku. Salah satu hiasan di sana tidak lagi tergantung seperti dulu.',
   },
   darma_after_key: {
     speaker: 'Pak Darma',

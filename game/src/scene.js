@@ -99,14 +99,15 @@ function drawSunsetSeaWindow(ctx, cache, lampLit, timeSec) {
   ctx.closePath();
   ctx.clip();
 
-  // Gradasi langit senja tropis: nila tua → ungu lembayung → jingga bakar → emas cakrawala
+  // Gradasi langit senja tropis: nila tua → ungu lembayung → jingga bakar → emas cakrawala.
+  // Saat lampu menyala langit sengaja DIGELAPKAN (malam tiba) agar berkas lampu terbaca kontras.
   const skyGrad = ctx.createLinearGradient(0, winY, 0, horizonY);
   if (lampLit) {
-    skyGrad.addColorStop(0, '#091024');
-    skyGrad.addColorStop(0.38, '#1e2046');
-    skyGrad.addColorStop(0.72, '#69344c');
-    skyGrad.addColorStop(0.92, '#c8603c');
-    skyGrad.addColorStop(1, '#f4a44d');
+    skyGrad.addColorStop(0, '#070b1a');
+    skyGrad.addColorStop(0.38, '#171a38');
+    skyGrad.addColorStop(0.72, '#4a2438');
+    skyGrad.addColorStop(0.92, '#8a3a2a');
+    skyGrad.addColorStop(1, '#c96a2e');
   } else {
     skyGrad.addColorStop(0, '#131d3b');
     skyGrad.addColorStop(0.35, '#3b284d');
@@ -225,31 +226,75 @@ function drawSunsetSeaWindow(ctx, cache, lampLit, timeSec) {
     ctx.translate(640, 122);
     ctx.rotate(sweep);
 
-    // Berkas kanan menyapu cakrawala
+    // Berkas kanan menyapu cakrawala — lebar + terang agar terbaca di atas laut
     const beamRight = ctx.createLinearGradient(0, 0, 260, 75);
-    beamRight.addColorStop(0, 'rgba(255, 244, 190, 0.85)');
-    beamRight.addColorStop(0.5, 'rgba(255, 204, 96, 0.38)');
+    beamRight.addColorStop(0, 'rgba(255, 246, 200, 0.97)');
+    beamRight.addColorStop(0.5, 'rgba(255, 210, 110, 0.62)');
     beamRight.addColorStop(1, 'rgba(255, 190, 72, 0)');
     ctx.fillStyle = beamRight;
     ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(270, 28);
-    ctx.lineTo(255, 130);
-    ctx.lineTo(0, 14);
+    ctx.moveTo(0, -16);
+    ctx.lineTo(270, 12);
+    ctx.lineTo(255, 150);
+    ctx.lineTo(0, 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inti berkas kanan (sumsum cahaya sempit, hampir putih)
+    const coreRight = ctx.createLinearGradient(0, 0, 260, 40);
+    coreRight.addColorStop(0, 'rgba(255, 250, 220, 0.9)');
+    coreRight.addColorStop(0.6, 'rgba(255, 220, 130, 0.45)');
+    coreRight.addColorStop(1, 'rgba(255, 200, 90, 0)');
+    ctx.fillStyle = coreRight;
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(268, 44);
+    ctx.lineTo(262, 96);
+    ctx.lineTo(0, 10);
     ctx.closePath();
     ctx.fill();
 
     // Berkas kiri menyapu laut seberang
     const beamLeft = ctx.createLinearGradient(0, 0, -260, 75);
-    beamLeft.addColorStop(0, 'rgba(255, 244, 190, 0.85)');
-    beamLeft.addColorStop(0.5, 'rgba(255, 204, 96, 0.36)');
+    beamLeft.addColorStop(0, 'rgba(255, 246, 200, 0.97)');
+    beamLeft.addColorStop(0.5, 'rgba(255, 210, 110, 0.6)');
     beamLeft.addColorStop(1, 'rgba(255, 190, 72, 0)');
     ctx.fillStyle = beamLeft;
     ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(-270, 24);
-    ctx.lineTo(-255, 128);
-    ctx.lineTo(0, 14);
+    ctx.moveTo(0, -16);
+    ctx.lineTo(-270, 8);
+    ctx.lineTo(-255, 148);
+    ctx.lineTo(0, 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Inti berkas kiri
+    const coreLeft = ctx.createLinearGradient(0, 0, -260, 40);
+    coreLeft.addColorStop(0, 'rgba(255, 250, 220, 0.9)');
+    coreLeft.addColorStop(0.6, 'rgba(255, 220, 130, 0.45)');
+    coreLeft.addColorStop(1, 'rgba(255, 200, 90, 0)');
+    ctx.fillStyle = coreLeft;
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(-268, 40);
+    ctx.lineTo(-262, 94);
+    ctx.lineTo(0, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Pantulan berkas di permukaan laut (garis emas memanjang dari cakrawala)
+    ctx.save();
+    const streak = ctx.createLinearGradient(480, 0, 800, 0);
+    streak.addColorStop(0, 'rgba(255, 214, 120, 0)');
+    streak.addColorStop(0.5, 'rgba(255, 222, 130, 0.75)');
+    streak.addColorStop(1, 'rgba(255, 214, 120, 0)');
+    ctx.fillStyle = streak;
+    ctx.beginPath();
+    ctx.moveTo(500, 252);
+    ctx.lineTo(780, 252);
+    ctx.lineTo(800, 262);
+    ctx.lineTo(480, 262);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -328,9 +373,11 @@ function drawCurvedStoneWalls(ctx, cache, lampLit) {
     ctx.fillStyle = `rgb(${Math.round(baseR)}, ${Math.round(baseG)}, ${Math.round(baseB)})`;
     ctx.fillRect(block.x, block.y, block.w, block.h);
 
-    // Garis tepi atas tipis menangkap cahaya hangat
-    ctx.fillStyle = `rgba(255, 206, 138, ${(0.05 + proximity * (lampLit ? 0.16 : 0.08)).toFixed(2)})`;
-    ctx.fillRect(block.x, block.y, block.w, 1.5);
+    // Garis tepi atas tipis menangkap cahaya hangat + bayangan bawah tiap bata (tekstur terbaca)
+    ctx.fillStyle = `rgba(255, 206, 138, ${(0.1 + proximity * (lampLit ? 0.24 : 0.14)).toFixed(2)})`;
+    ctx.fillRect(block.x, block.y, block.w, 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fillRect(block.x, block.y + block.h - 2, block.w, 2);
   }
 
   // Pilar struktur besi tempa vertikal di kiri dan kanan jendela
@@ -362,47 +409,47 @@ function drawSpiralStaircase(ctx, lampLit) {
   ctx.ellipse(98, 342, 82, 22, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Tiang tengah spiral besi tempa
+  // Tiang tengah spiral besi tempa — ditebalkan agar terbaca sebagai tangga, bukan rak
   const postGrad = ctx.createLinearGradient(86, 0, 108, 0);
   postGrad.addColorStop(0, '#131924');
   postGrad.addColorStop(0.55, '#3b4557');
   postGrad.addColorStop(1, '#10151f');
   ctx.fillStyle = postGrad;
-  ctx.fillRect(89, 86, 16, 268);
+  ctx.fillRect(86, 86, 22, 268);
 
   // Kepala kuningan ujung tiang tangga
   ctx.fillStyle = '#c89542';
   ctx.beginPath();
-  ctx.arc(97, 84, 11, 0, Math.PI * 2);
+  ctx.arc(97, 84, 12, 0, Math.PI * 2);
   ctx.fill();
 
-  // Anak tangga spiral melingkar turun
+  // Anak tangga spiral melingkar turun — lebih lebar dan tebal
   for (let i = 0; i < 8; i += 1) {
     const ty = 136 + i * 26;
-    const width = 62 + Math.sin(i * 0.55) * 18;
+    const width = 74 + Math.sin(i * 0.55) * 20;
     const dir = i % 2 === 0 ? 1 : -0.75;
 
-    ctx.fillStyle = i % 2 === 0 ? '#232c3d' : '#18202e';
+    ctx.fillStyle = i % 2 === 0 ? '#2b3547' : '#1d2636';
     ctx.beginPath();
     ctx.moveTo(97, ty);
-    ctx.lineTo(97 + width * dir, ty + 6);
-    ctx.lineTo(97 + width * dir, ty + 14);
-    ctx.lineTo(97, ty + 9);
+    ctx.lineTo(97 + width * dir, ty + 5);
+    ctx.lineTo(97 + width * dir, ty + 16);
+    ctx.lineTo(97, ty + 11);
     ctx.closePath();
     ctx.fill();
 
     // Tepi anak tangga menangkap pantulan cahaya senja
-    ctx.strokeStyle = lampLit ? 'rgba(255, 212, 130, 0.35)' : 'rgba(235, 165, 96, 0.22)';
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = lampLit ? 'rgba(255, 212, 130, 0.5)' : 'rgba(235, 165, 96, 0.34)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(97, ty);
-    ctx.lineTo(97 + width * dir, ty + 6);
+    ctx.lineTo(97 + width * dir, ty + 5);
     ctx.stroke();
   }
 
   // Susuran pegangan tangga besi melengkung
-  ctx.strokeStyle = '#364154';
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#3d4a60';
+  ctx.lineWidth = 7;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(32, 152);
@@ -417,8 +464,8 @@ function drawSpiralStaircase(ctx, lampLit) {
   ctx.stroke();
 
   // Jeruji vertikal pegangan
-  ctx.strokeStyle = '#232b3a';
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#2b3547';
+  ctx.lineWidth = 3.2;
   for (let i = 0; i < 6; i += 1) {
     const bx = 132 + i * 7;
     const byTop = 186 + i * 20;

@@ -95,7 +95,8 @@ function updateHoverTargets(inputState, puzzleState, restartBounds) {
   }
 
   inputState.hoveredSlotIndex = -1;
-  const spot = hitTestHotspot(pointerX, pointerY);
+  // Batas Pak Darma mengikuti posisi berjalannya — teruskan puzzleState ke hit-test.
+  const spot = hitTestHotspot(pointerX, pointerY, puzzleState);
   inputState.hoveredHotspotId = spot ? spot.id : null;
 }
 
@@ -134,8 +135,9 @@ export function bindGameInput(canvas, inputState, puzzleState, callbacks) {
       return;
     }
 
-    // Klik lantai papan memberi umpan balik langkah instan tanpa memblokir aksi berikutnya
+    // Klik lantai papan: Darma berjalan ke titik itu + riak langkah instan
     if (pos.y >= 324 && pos.y <= 374) {
+      puzzleState.walkTargetX = Math.max(120, Math.min(1160, pos.x));
       puzzleState.footstepRipple = { x: pos.x, y: pos.y, timer: 0.45 };
     }
   }
