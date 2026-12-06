@@ -1,272 +1,186 @@
-// Sistem dialog naratif dan kotak dialog bawah dengan memori progres Pak Darma.
-// Menyediakan teks atmosferik yang berubah setiap langkah dan layak dibaca ulang.
+// dialog.js — semua kata di game ini.
+//
+// Dua jenis teks tinggal di sini:
+//   1. Dialog Pak Darma, yang berubah di tiap tahap karena ia mengingat
+//      apa yang sudah pemain lakukan (memori NPC).
+//   2. Catatan magang — observasi pemain saat memeriksa lukisan, peti, dan
+//      lampu, berbeda sebelum dan sesudah tiap langkah rantai.
+//
+// Aturan penulisan yang dijaga di file ini: petunjuk Pak Darma SAMAR. Ia
+// tidak pernah menyebut kata "lukisan". Pemain harus menjelajah sendiri.
+//
+// Setiap fungsi mengembalikan { speaker, text }. Speaker "Pak Darma" untuk
+// dialog NPC, "Magang" untuk catatan observasi pemain.
 
-import { PUZZLE_STAGES } from './puzzle.js';
+/** Dialog Pak Darma sesuai tahap puzzle berjalan (0 sampai 4). */
+export function darmaDialogue(stage) {
+  if (stage === 0) {
+    return {
+      speaker: 'Pak Darma',
+      text: 'Selamat datang, Nak. Aku Pak Darma, penjaga mercusuar ini. Lampu harus menyala sebelum gelap, tapi minyak cadangannya tersimpan entah di mana. Ada yang tersembunyi di ruangan ini — perhatikan dinding dan perabot.',
+    };
+  }
+  if (stage === 1) {
+    return {
+      speaker: 'Pak Darma',
+      text: 'Cari baik-baik, Nak. Dinding dan perabot tua di sini menyimpan banyak rahasia. Senja tak menunggu.',
+    };
+  }
+  if (stage === 2) {
+    return {
+      speaker: 'Pak Darma',
+      text: 'Kunci itu... kunci peti ayahku. Kau menemukannya, Nak. Bagus sekali.',
+    };
+  }
+  if (stage === 3) {
+    return {
+      speaker: 'Pak Darma',
+      text: 'Minyak cadangannya masih utuh. Lega rasanya. Sekarang sumbu lampu menunggu, Nak.',
+    };
+  }
+  return {
+    speaker: 'Pak Darma',
+    text: 'Terang lagi. Kapal-kapal bisa pulang menembus malam. Terima kasih, Nak.',
+  };
+}
 
-const DIALOG_LINES = Object.freeze({
-  opening: {
-    speaker: 'Pak Darma',
-    portrait: 'darma',
-    text: 'Langit Tanjung Senja mulai gelap, Nak. Bantu aku menyalakan lampu kuningan sebelum kapal nelayan kehilangan arah.',
-  },
-  darma_hint: {
-    speaker: 'Pak Darma',
-    portrait: 'darma',
-    text: 'Ah, hampir lupa! Kunci kuningan peti minyak kusimpan di suatu tempat di ruangan ini. Perhatikan baik-baik dinding dan perabotnya, Nak—ada yang tidak beres sejak badai tahun lalu.',
-  },
-  darma_remind_painting: {
-    speaker: 'Pak Darma',
-    portrait: 'darma',
-    text: 'Coba perhatikan dinding batu di sekitarku. Salah satu hiasan di sana tidak lagi tergantung seperti dulu.',
-  },
-  darma_after_key: {
-    speaker: 'Pak Darma',
-    portrait: 'darma',
-    text: 'Nah, itu dia Kunci Kuningan peninggalan ayahku! Peti minyak itu sudah lama menunggu — kau tahu apa yang harus dilakukan dengan kunci ini.',
-  },
-  darma_after_oil: {
-    speaker: 'Pak Darma',
-    portrait: 'darma',
-    text: 'Syukurlah botol minyak cadangan masih penuh. Mekanisme lampu itu sudah lama kering — kau yang memegang botolnya, Nak.',
-  },
-  darma_victory: {
-    speaker: 'Pak Darma',
-    portrait: 'darma',
-    text: 'Lihat sorot emas itu membelah senja. Kerja bagus, Nak—malam ini perahu-perahu di selat pulang dengan selamat.',
-  },
-  painting_before_hint: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Lukisan kapal pinisi mengarungi senja dalam bingkai jati tua. Tergantung agak miring—mungkin Pak Darma tahu kisahnya.',
-  },
-  painting_reexamine: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Sapuan kuas ombaknya sudah retak dimakan angin laut. Rasanya ada kait kecil di balik sudut bingkainya.',
-  },
-  painting_found_key: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Bingkai lukisan bergeser! Di ceruk batu belakangnya tergantung Kunci Kuningan berat yang masih berkilau hangat.',
-  },
-  painting_after_key: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Lukisan pinisi kini miring menyingkap kait kosong di dinding batu. Kunci Kuningan sudah aman di tas magang.',
-  },
-  chest_locked: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Peti kayu jati berikat besi tua—bau minyak tanah samar keluar dari celahnya, tetapi gembok kuningannya terkunci rapat.',
-  },
-  chest_locked_again: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Gembok ini tidak bisa dipaksa dengan tangan kosong. Pak Darma pasti ingat di mana ia menyimpan kuncinya.',
-  },
-  chest_unlocked: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Klik! Gembok terbuka dan tutup peti terangkat. Di dalamnya tersimpan botol Minyak Lampu jernih siap dituang ke lentera.',
-  },
-  chest_empty: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Peti kayu tua kini terbuka dengan kain flanel merah di dalamnya. Botol minyak cadangan sudah diambil.',
-  },
-  lamp_dry: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Mekanisme lampu Fresnel kuningan siap berputar, tetapi kaca takaran minyaknya kering dan sumbu kapasnya belum dibasahi.',
-  },
-  lamp_dry_again: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Lensa prisma kaca ini menangkap sisa cahaya jingga dari jendela, menunggu minyak lampu agar bisa memancarkan sorot ke laut.',
-  },
-  lamp_wrong_key: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Kunci Kuningan ini pas untuk gembok peti di kanan bawah, bukan untuk mengisi tangki minyak lampu.',
-  },
-  lamp_ignited: {
-    speaker: 'Pak Darma',
-    portrait: 'darma',
-    text: 'Sumbu menyala sempurna! Cahaya Fresnel kembali menyapu laut Tanjung Senja—terima kasih, Nak, senja malam ini terjaga.',
-  },
-  lamp_already_lit: {
-    speaker: 'Catatan Magang',
-    portrait: 'note',
-    text: 'Api stabil berderak lembut di dalam prisma Fresnel, memancarkan berkas cahaya keemasan menembus gelapnya cakrawala.',
-  },
-});
+/** Dialog pembuka saat game pertama dibuka (sama dengan tahap 0). */
+export function openingDialogue() {
+  return darmaDialogue(0);
+}
 
 /**
- * Membuat state dialog aktif yang langsung menampilkan kalimat pembuka Pak Darma.
+ * Catatan magang saat memeriksa lukisan pinisi.
+ * `shifted` benar bila lukisan sudah bergeser dan kunci sudah diambil.
  */
-export function createDialogState() {
+export function paintingNote(shifted) {
+  if (shifted) {
+    return {
+      speaker: 'Magang',
+      text: 'Bingkai lukisan itu kini miring. Di baliknya hanya dinding batu dan debu — kunci itu memang disimpan di sini.',
+    };
+  }
   return {
-    speaker: DIALOG_LINES.opening.speaker,
-    portrait: DIALOG_LINES.opening.portrait,
-    text: DIALOG_LINES.opening.text,
-    lineKey: 'opening',
+    speaker: 'Magang',
+    text: 'Lukisan pinisi tua milik Pak Darma. Bingkainya miring, seolah pernah digeser. Catnya retak dimakan garam.',
   };
 }
 
 /**
- * Memperbarui kotak dialog dari kunci peristiwa hasil puzzle.
+ * Catatan magang saat memeriksa peti kayu.
+ * `open` benar bila peti sudah dibuka dengan kunci.
  */
-export function setDialogByKey(dialogState, lineKey) {
-  const entry = DIALOG_LINES[lineKey] ?? DIALOG_LINES.opening;
-  dialogState.speaker = entry.speaker;
-  dialogState.portrait = entry.portrait;
-  dialogState.text = entry.text;
-  dialogState.lineKey = lineKey;
+export function chestNote(open) {
+  if (open) {
+    return {
+      speaker: 'Magang',
+      text: 'Peti terbuka. Botol minyak lampu terbaring di atas kain tua, masih tersegel rapi.',
+    };
+  }
+  return {
+    speaker: 'Magang',
+    text: 'Peti kayu jati berikat besi. Gembok kuningannya terkunci rapat — kayu di bawahnya sudah licin karena sering dibuka.',
+  };
 }
 
 /**
- * Mengembalikan dialog Pak Darma yang sesuai dengan memori progres puzzle saat ini.
+ * Catatan magang saat memeriksa lampu Fresnel.
+ * `lit` benar bila lampu sudah menyala.
  */
-export function getPakDarmaDialogue(stage) {
-  if (stage === PUZZLE_STAGES.INTRO) return DIALOG_LINES.opening;
-  if (stage === PUZZLE_STAGES.HINT_GIVEN) return DIALOG_LINES.darma_hint;
-  if (stage === PUZZLE_STAGES.KEY_FOUND) return DIALOG_LINES.darma_after_key;
-  if (stage === PUZZLE_STAGES.OIL_FOUND) return DIALOG_LINES.darma_after_oil;
-  return DIALOG_LINES.lamp_ignited;
+export function lampNote(lit) {
+  if (lit) {
+    return {
+      speaker: 'Magang',
+      text: 'Lensa Fresnel itu berputar pelan, menyapu laut dengan cahaya emas. Senja terjaga.',
+    };
+  }
+  return {
+    speaker: 'Magang',
+    text: 'Lensa Fresnel kuningan, berlapis kaca prismatik. Sumbunya kering — lampu ini takkan menyala tanpa minyak.',
+  };
+}
+
+/** Dialog saat peti diklik selagi terkunci (tanpa kunci). */
+export function chestLockedDialogue() {
+  return {
+    speaker: 'Magang',
+    text: 'Terkunci. Gembok kuningan ini butuh kunci yang pas — bukan sembarang kunci.',
+  };
+}
+
+/** Dialog saat lampu diklik selagi sumbu kering (tanpa minyak). */
+export function lampDryDialogue() {
+  return {
+    speaker: 'Magang',
+    text: 'Sumbu kering. Lampu ini butuh minyak dulu sebelum bisa menyala.',
+  };
+}
+
+/** Dialog saat kunci ditemukan di balik lukisan. */
+export function keyFoundDialogue() {
+  return {
+    speaker: 'Magang',
+    text: 'Di balik lukisan — sebuah Kunci Kuningan, terselip di ceruk dinding. Berat dan dingin di tangan.',
+  };
+}
+
+/** Dialog saat minyak diambil dari peti yang terbuka. */
+export function oilFoundDialogue() {
+  return {
+    speaker: 'Magang',
+    text: 'Minyak Lampu! Botolnya penuh, masih tersegel. Ini yang dicari Pak Darma.',
+  };
+}
+
+/** Dialog saat lampu akhirnya menyala. */
+export function lampLitDialogue() {
+  return {
+    speaker: 'Pak Darma',
+    text: 'Terang lagi. Kapal-kapal bisa pulang menembus malam. Terima kasih, Nak.',
+  };
 }
 
 /**
- * Memecah teks dialog menjadi baris-baris rapi agar tidak keluar kotak saat dirender di kanvas.
+ * Toast singkat di kanan-atas layar. Sengaja tanpa bocoran lokasi: toast
+ * hanya menamai apa yang didapat, bukan di mana mencarinya.
  */
-function wrapDialogLines(ctx, text, maxWidth) {
+export function toastFor(event) {
+  if (event === 'key') return 'Kunci Kuningan didapat';
+  if (event === 'oil') return 'Peti terbuka — Minyak Lampu didapat';
+  if (event === 'lit') return 'Lampu menyala — Senja Terjaga';
+  if (event === 'locked') return 'Peti terkunci';
+  if (event === 'dry') return 'Sumbu masih kering';
+  return '';
+}
+
+/** Teks spanduk akhir saat lampu menyala. */
+export function endingBanner() {
+  return {
+    title: 'SENJA TERJAGA',
+    line: 'Sorot mercusuar kembali memandu kapal pulang.',
+    button: 'Main Lagi',
+  };
+}
+
+/**
+ * Membagi teks dialog panjang menjadi paling banyak tiga baris yang muat di
+ * kotak dialog (lebar ukur dihitung pemanggil dari ctx). Fungsi murni:
+ * menerima daftar kata dan lebar maksimum per baris dalam piksel, serta
+ * fungsi ukur, mengembalikan array baris.
+ */
+export function wrapText(text, maxWidth, measure) {
   const words = text.split(' ');
   const lines = [];
   let current = '';
-
   for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
-      current = candidate;
+    const trial = current === '' ? word : current + ' ' + word;
+    if (measure(trial) <= maxWidth || current === '') {
+      current = trial;
     } else {
-      if (current) lines.push(current);
+      lines.push(current);
       current = word;
     }
   }
-  if (current) lines.push(current);
+  if (current !== '') lines.push(current);
   return lines.slice(0, 3);
-}
-
-/**
- * Menggambar potret mini Pak Darma atau lencana buku catatan di dalam kotak dialog.
- */
-function drawSpeakerMedallion(ctx, x, y, radius, portraitType) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = portraitType === 'darma' ? '#1c283d' : '#262018';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = '#d4a357';
-  ctx.stroke();
-
-  if (portraitType === 'darma') {
-    // Siluet wajah & topi lebar Pak Darma skala mini
-    ctx.fillStyle = '#0e1624';
-    ctx.beginPath();
-    ctx.ellipse(x, y - 8, 17, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y - 10, 9, Math.PI, 0);
-    ctx.fill();
-    ctx.fillStyle = '#cfa078';
-    ctx.beginPath();
-    ctx.arc(x, y + 1, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#eae4d7';
-    ctx.beginPath();
-    ctx.moveTo(x - 8, y + 2);
-    ctx.quadraticCurveTo(x, y + 19, x + 8, y + 2);
-    ctx.closePath();
-    ctx.fill();
-  } else {
-    // Ikon kompas / catatan magang
-    ctx.strokeStyle = '#e7c178';
-    ctx.lineWidth = 1.8;
-    ctx.strokeRect(x - 8, y - 10, 16, 20);
-    ctx.beginPath();
-    ctx.moveTo(x - 5, y - 4);
-    ctx.lineTo(x + 5, y - 4);
-    ctx.moveTo(x - 5, y + 1);
-    ctx.lineTo(x + 5, y + 1);
-    ctx.moveTo(x - 5, y + 6);
-    ctx.lineTo(x + 2, y + 6);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-/**
- * Merender kotak dialog bawah lengkap dengan nama pembicara, potret, teks, dan indikator progres.
- */
-export function drawDialogBox(ctx, dialogState, puzzleState) {
-  const x = 18;
-  const y = 386;
-  const w = 836;
-  const h = 84;
-
-  ctx.save();
-
-  // Panel latar kotak dialog bergaya maritim gelap berbingkai kuningan
-  const bg = ctx.createLinearGradient(x, y, x, y + h);
-  bg.addColorStop(0, '#162033');
-  bg.addColorStop(1, '#0d1421');
-  ctx.fillStyle = bg;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 8);
-  ctx.fill();
-
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = '#b98b45';
-  ctx.stroke();
-
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(246, 208, 134, 0.25)';
-  ctx.beginPath();
-  ctx.roundRect(x + 4, y + 4, w - 8, h - 8, 5);
-  ctx.stroke();
-
-  // Medali potret pembicara
-  drawSpeakerMedallion(ctx, x + 42, y + 43, 24, dialogState.portrait);
-
-  // Label nama pembicara
-  const textLeft = x + 78;
-  ctx.font = 'bold 13px Georgia, "Times New Roman", serif';
-  ctx.fillStyle = dialogState.portrait === 'darma' ? '#f7c96d' : '#9cc8dc';
-  ctx.textBaseline = 'top';
-  ctx.fillText(dialogState.speaker.toUpperCase(), textLeft, y + 11);
-
-  // Indikator 4 tahap cerita di kanan atas kotak dialog
-  const totalSteps = 4;
-  for (let i = 0; i < totalSteps; i += 1) {
-    const pipX = x + w - 88 + i * 18;
-    const pipY = y + 16;
-    const completed = puzzleState.stage > i;
-    ctx.beginPath();
-    ctx.arc(pipX, pipY, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = completed ? '#f3bd59' : 'rgba(185, 139, 69, 0.22)';
-    ctx.fill();
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = completed ? '#ffe49e' : '#7b6645';
-    ctx.stroke();
-  }
-
-  // Baris teks dialog (ukuran besar dan kontras tinggi agar mudah dibaca meski diperkecil)
-  ctx.font = '16.5px Georgia, "Times New Roman", serif';
-  ctx.fillStyle = '#f6eedc';
-  const lines = wrapDialogLines(ctx, dialogState.text, w - 102);
-  lines.forEach((line, idx) => {
-    ctx.fillText(line, textLeft, y + 31 + idx * 21);
-  });
-
-  ctx.restore();
 }

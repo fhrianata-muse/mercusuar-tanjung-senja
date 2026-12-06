@@ -1,197 +1,95 @@
-// Pengelolaan input mouse & keyboard dengan kursor kontekstual yang berubah per hotspot.
-// Menjamin respon seketika tanpa jeda saat klik hotspot, memilih inventory, atau navigasi keyboard.
+// input.js — mouse dan keyboard pemain.
+//
+// Modul ini menerjemahkan event mentah browser menjadi niat game:
+// klik kanvas -> posisi piksel di kanvas 1280x480, tombol keyboard ->
+// aksi bernama. Semua keputusan game (hotspot apa, jalan ke mana, dialog
+// apa) tinggal di main.js; file ini hanya memanggil balik (callback) yang
+// diberikan main.js saat memasang listener.
+//
+// Keyboard:
+//   Tab          pindah fokus antar hotspot (berurutan, melingkar)
+//   Enter/Space  aktifkan hotspot yang sedang fokus
+//   1 / 2        pilih slot inventory 1 / 2
+//   R            mulai ulang game
+//   Escape       batalkan pilihan inventory
 
-import { getHotspotActionPrompt, hitTestHotspot, HOTSPOTS } from './hotspots.js';
-import { hitTestInventorySlot, INVENTORY_SLOTS } from './inventory.js';
-import { ITEM_IDS } from './puzzle.js';
+import { HIT_ORDER } from './hotspots.js';
 
 /**
- * Membuat state input awal (koordinat pointer, hotspot sorot, dan fokus keyboard).
+ * Memasang semua listener input pada kanvas. `handlers` berisi callback:
+ *   onClick(x, y)      klik mouse di posisi kanvas
+ *   onMove(x, y)       mouse bergerak di atas kanvas
+ *   onLeave()          mouse keluar dari kanvas
+ *   onFocusHotspot(id) Tab ditekan: fokus pindah ke hotspot id
+ *   onActivate()       Enter/Space: aktifkan hotspot fokus
+ *   onSelectSlot(n)    tombol 1/2: pilih slot inventory n (0 atau 1)
+ *   onRestart()        tombol R: mulai ulang
+ *   onEscape()         Escape: batalkan pilihan
+ * Mengembalikan fungsi lepas (detach) untuk melepas semua listener.
  */
-export function createInputState() {
-  return {
-    pointerX: 640,
-    pointerY: 220,
-    hoveredHotspotId: null,
-    hoveredSlotIndex: -1,
-    hoveredRestart: false,
-    keyboardIndex: 0,
+export function attachInput(canvas, handlers) {
+  const toCanvas = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * 1280,
+      y: ((event.clientY - rect.top) / rect.height) * 480,
+    };
   };
-}
 
-/**
- * Mengembalikan informasi kursor dinamis (jenis ikon + teks aksi singkat) untuk posisi pointer saat ini.
- */
-export function getCursorFeedback(inputState, puzzleState) {
-  if (inputState.hoveredRestart && puzzleState.lampLit) {
-    return { kind: 'use', text: 'Main Lagi [R]' };
-  }
-
-  if (inputState.hoveredSlotIndex >= 0) {
-    const slot = INVENTORY_SLOTS[inputState.hoveredSlotIndex];
-    if (slot && puzzleState.inventory.includes(slot.itemId)) {
-      const selected = puzzleState.selectedItem === slot.itemId;
-      return {
-        kind: 'use',
-        text: selected ? `Batal Pilih: ${slot.label}` : `Pilih: ${slot.label}`,
-      };
-    }
-    return { kind: 'default', text: 'Slot Kosong' };
-  }
-
-  if (inputState.hoveredHotspotId) {
-    const hotspot = HOTSPOTS.find((h) => h.id === inputState.hoveredHotspotId);
-    const prompt = getHotspotActionPrompt(hotspot, puzzleState);
-    return { kind: prompt.cursorKind, text: prompt.verb };
-  }
-
-  if (puzzleState.selectedItem === ITEM_IDS.KEY) {
-    return { kind: 'carry_key', text: 'Kunci Kuningan' };
-  }
-  if (puzzleState.selectedItem === ITEM_IDS.OIL) {
-    return { kind: 'carry_oil', text: 'Minyak Lampu' };
-  }
-  return { kind: 'default', text: '' };
-}
-
-/**
- * Mengonversi koordinat klien layar menjadi koordinat logis kanvas 1280x480.
- */
-function toCanvasCoordinates(canvas, clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  return {
-    x: (clientX - rect.left) * scaleX,
-    y: (clientY - rect.top) * scaleY,
+  const onClick = (event) => {
+    const pos = toCanvas(event);
+    handlers.onClick(pos.x, pos.y);
   };
-}
+  const onMove = (event) => {
+    const pos = toCanvas(event);
+    handlers.onMove(pos.x, pos.y);
+  };
+  const onLeave = () => handlers.onLeave();
 
-/**
- * Memperbarui state hover berdasarkan koordinat pointer terkini.
- */
-function updateHoverTargets(inputState, puzzleState, restartBounds) {
-  const { pointerX, pointerY } = inputState;
-
-  inputState.hoveredRestart =
-    puzzleState.lampLit &&
-    restartBounds &&
-    pointerX >= restartBounds.x &&
-    pointerX <= restartBounds.x + restartBounds.w &&
-    pointerY >= restartBounds.y &&
-    pointerY <= restartBounds.y + restartBounds.h;
-
-  if (inputState.hoveredRestart) {
-    inputState.hoveredHotspotId = null;
-    inputState.hoveredSlotIndex = -1;
-    return;
-  }
-
-  const slot = hitTestInventorySlot(pointerX, pointerY);
-  if (slot) {
-    inputState.hoveredSlotIndex = slot.index;
-    inputState.hoveredHotspotId = null;
-    return;
-  }
-
-  inputState.hoveredSlotIndex = -1;
-  // Batas Pak Darma mengikuti posisi berjalannya — teruskan puzzleState ke hit-test.
-  const spot = hitTestHotspot(pointerX, pointerY, puzzleState);
-  inputState.hoveredHotspotId = spot ? spot.id : null;
-}
-
-/**
- * Mengikat event mouse dan keyboard ke kanvas permainan.
- */
-export function bindGameInput(canvas, inputState, puzzleState, callbacks) {
-  function handleMove(event) {
-    const pos = toCanvasCoordinates(canvas, event.clientX, event.clientY);
-    inputState.pointerX = pos.x;
-    inputState.pointerY = pos.y;
-    updateHoverTargets(inputState, puzzleState, callbacks.getRestartBounds());
-  }
-
-  function handleClick(event) {
-    const pos = toCanvasCoordinates(canvas, event.clientX, event.clientY);
-    inputState.pointerX = pos.x;
-    inputState.pointerY = pos.y;
-    updateHoverTargets(inputState, puzzleState, callbacks.getRestartBounds());
-
-    if (inputState.hoveredRestart) {
-      callbacks.onRestart();
-      return;
-    }
-
-    if (inputState.hoveredSlotIndex >= 0) {
-      const slot = INVENTORY_SLOTS[inputState.hoveredSlotIndex];
-      if (slot && puzzleState.inventory.includes(slot.itemId)) {
-        callbacks.onToggleItem(slot.itemId);
-      }
-      return;
-    }
-
-    if (inputState.hoveredHotspotId) {
-      callbacks.onHotspotClick(inputState.hoveredHotspotId);
-      return;
-    }
-
-    // Klik lantai papan: Darma berjalan ke titik itu + riak langkah instan
-    if (pos.y >= 324 && pos.y <= 374) {
-      puzzleState.walkTargetX = Math.max(120, Math.min(1160, pos.x));
-      puzzleState.footstepRipple = { x: pos.x, y: pos.y, timer: 0.45 };
-    }
-  }
-
-  function handleKeyDown(event) {
-    if (event.key === 'Tab') {
+  let focusIndex = -1;
+  const onKey = (event) => {
+    const key = event.key;
+    if (key === 'Tab') {
       event.preventDefault();
-      inputState.keyboardIndex = (inputState.keyboardIndex + 1) % HOTSPOTS.length;
-      const spot = HOTSPOTS[inputState.keyboardIndex];
-      inputState.hoveredHotspotId = spot.id;
-      inputState.hoveredSlotIndex = -1;
-      inputState.pointerX = spot.bounds.x + spot.bounds.w / 2;
-      inputState.pointerY = spot.bounds.y + spot.bounds.h / 2;
+      focusIndex = (focusIndex + 1) % HIT_ORDER.length;
+      handlers.onFocusHotspot(HIT_ORDER[focusIndex]);
       return;
     }
-
-    if (event.key === 'Enter' || event.key === ' ') {
+    if (key === 'Enter' || key === ' ') {
       event.preventDefault();
-      if (inputState.hoveredHotspotId) {
-        callbacks.onHotspotClick(inputState.hoveredHotspotId);
-      } else {
-        const spot = HOTSPOTS[inputState.keyboardIndex] ?? HOTSPOTS[0];
-        inputState.hoveredHotspotId = spot.id;
-        callbacks.onHotspotClick(spot.id);
-      }
+      handlers.onActivate();
       return;
     }
-
-    if (event.key === '1') {
-      if (puzzleState.inventory.includes(ITEM_IDS.KEY)) {
-        callbacks.onToggleItem(ITEM_IDS.KEY);
-      }
+    if (key === '1' || key === '2') {
+      handlers.onSelectSlot(key === '1' ? 0 : 1);
       return;
     }
-
-    if (event.key === '2') {
-      if (puzzleState.inventory.includes(ITEM_IDS.OIL)) {
-        callbacks.onToggleItem(ITEM_IDS.OIL);
-      }
+    if (key === 'r' || key === 'R') {
+      handlers.onRestart();
       return;
     }
-
-    if (event.key === 'r' || event.key === 'R') {
-      callbacks.onRestart();
+    if (key === 'Escape') {
+      handlers.onEscape();
     }
-  }
-
-  canvas.addEventListener('mousemove', handleMove);
-  canvas.addEventListener('click', handleClick);
-  window.addEventListener('keydown', handleKeyDown);
-
-  return function unbindInput() {
-    canvas.removeEventListener('mousemove', handleMove);
-    canvas.removeEventListener('click', handleClick);
-    window.removeEventListener('keydown', handleKeyDown);
   };
+
+  canvas.addEventListener('click', onClick);
+  canvas.addEventListener('mousemove', onMove);
+  canvas.addEventListener('mouseleave', onLeave);
+  window.addEventListener('keydown', onKey);
+
+  return function detach() {
+    canvas.removeEventListener('click', onClick);
+    canvas.removeEventListener('mousemove', onMove);
+    canvas.removeEventListener('mouseleave', onLeave);
+    window.removeEventListener('keydown', onKey);
+  };
+}
+
+/**
+ * Posisi kursor kustom di dalam kanvas untuk mode screenshot: kursor
+ * digambar di titik tetap, bukan mengikuti mouse nyata.
+ */
+export function fixedCursor(x, y) {
+  return { x, y, fixed: true };
 }

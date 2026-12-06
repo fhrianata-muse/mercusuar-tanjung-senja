@@ -1,197 +1,110 @@
-// Mesin state puzzle cerita untuk Mercusuar Tanjung Senja.
-// Semua transisi berakar dari narasi (bukan kombinasi acak) dan mencatat memori progres NPC.
+// puzzle.js — mesin state rantai puzzle empat langkah.
+//
+// Tahap cerita (stage) berjalan 0 -> 4 dan tidak pernah mundur, kecuali
+// restart yang mengembalikan semuanya ke 0:
+//
+//   0  awal: lampu mati, belum bicara dengan Pak Darma
+//   1  petunjuk didapat: Darma memberi petunjuk samar
+//   2  Kunci Kuningan didapat dari balik lukisan pinisi
+//   3  Minyak Lampu didapat dari peti yang terbuka
+//   4  lampu menyala: SENJA TERJAGA, game selesai
+//
+// File ini murni logika: tidak menggambar apa pun dan tidak menyentuh DOM,
+// supaya aturan rantai bisa diuji dari Node tanpa browser.
 
-export const PUZZLE_STAGES = Object.freeze({
-  INTRO: 0,       // Awal: belum bicara soal petunjuk kunci
-  HINT_GIVEN: 1,  // Pak Darma sudah memberi petunjuk lukisan pinisi
-  KEY_FOUND: 2,   // Kunci Kuningan diperoleh dari balik lukisan
-  OIL_FOUND: 3,   // Peti kayu terbuka, Minyak Lampu diperoleh
-  LAMP_LIT: 4,    // Lampu Fresnel menyala, sorot menyapu laut ("Senja Terjaga")
-});
-
-export const ITEM_IDS = Object.freeze({
-  KEY: 'kunci_kuningan',
-  OIL: 'minyak_lampu',
-});
-
-/**
- * Membuat state awal permainan yang bersih dan deterministik.
- */
-export function createInitialPuzzleState() {
+/** State puzzle baru, persis seperti saat game pertama dibuka. */
+export function createPuzzleState() {
   return {
-    stage: PUZZLE_STAGES.INTRO,
-    inventory: [],
-    selectedItem: null,
-    paintingShifted: false,
+    stage: 0,
+    hintGiven: false,
+    keyTaken: false,
     chestOpen: false,
+    oilTaken: false,
     lampLit: false,
-    keyUsed: false,
-    oilUsed: false,
-    talkCount: 0,
-    // Posisi berjalan Pak Darma: ia berjalan ke titik klik / hotspot yang diklik.
-    darmaX: 258,
-    walkTargetX: null,
-    walking: false,
-    walkPhase: 0,
-    inspected: {
-      pak_darma: false,
-      lukisan: false,
-      peti: false,
-      lampu: false,
-    },
-    lastActionToast: '',
-    toastTimer: 0,
-    pulseHotspotId: null,
-    pulseTimer: 0,
-    footstepRipple: null,
+    paintingShifted: false,
   };
 }
 
-/**
- * Mengembalikan seluruh state puzzle ke awal permainan (untuk tombol Main Lagi / tombol R).
- */
-export function resetPuzzleState(state) {
-  const fresh = createInitialPuzzleState();
-  Object.assign(state, fresh);
-  return state;
+/** Apakah rantai sudah selesai (lampu menyala)? */
+export function isFinished(puzzle) {
+  return puzzle.stage >= 4;
+}
+
+/** Apakah pemain sudah memegang Kunci Kuningan? */
+export function hasKey(puzzle) {
+  return puzzle.keyTaken;
+}
+
+/** Apakah pemain sudah memegang Minyak Lampu? */
+export function hasOil(puzzle) {
+  return puzzle.oilTaken;
 }
 
 /**
- * Memeriksa apakah objek tertentu sudah dimiliki pemain dalam inventory.
+ * Hasil bicara dengan Pak Darma: memberi petunjuk samar di tahap 0 dan
+ * memajukan stage 0 -> 1. Di tahap lain hanya mengembalikan dialog yang
+ * cocok dengan tahap berjalan; stage tidak berubah.
  */
-export function hasInventoryItem(state, itemId) {
-  return state.inventory.includes(itemId);
+export function talkToDarma(puzzle) {
+  if (puzzle.stage === 0) {
+    puzzle.hintGiven = true;
+    puzzle.stage = 1;
+    return 'hint';
+  }
+  return 'repeat';
 }
 
 /**
- * Menambahkan objek ke inventory tanpa duplikasi.
+ * Hasil klik lukisan pinisi. Klik pertama SELALU berhasil: lukisan
+ * bergeser, kunci masuk inventory, stage maju ke 2. Pemain yang sudah
+ * bicara dengan Pak Darma datang berbekal petunjuk samar; pemain yang
+ * menjelajah sendiri menemukannya dari bingkai yang miring — kedua jalur
+ * sama-sama sah, dan kunci tidak pernah terkunci di balik dialog.
+ * Klik sesudah kunci diambil hanya observasi.
  */
-function grantInventoryItem(state, itemId) {
-  if (!state.inventory.includes(itemId)) {
-    state.inventory.push(itemId);
-  }
+export function usePainting(puzzle) {
+  if (puzzle.keyTaken) return 'already';
+  puzzle.paintingShifted = true;
+  puzzle.keyTaken = true;
+  puzzle.stage = 2;
+  return 'key';
 }
 
 /**
- * Memicu denyut sorot umpan balik instan di hotspot yang baru diklik.
+ * Hasil klik peti kayu. Tanpa kunci: tetap terkunci. Dengan kunci: gembok
+ * terbuka, minyak masuk inventory, stage 2 -> 3. Klik peti yang sudah
+ * terbuka hanya observasi.
  */
-function triggerActionFeedback(state, hotspotId, toastText) {
-  state.pulseHotspotId = hotspotId;
-  state.pulseTimer = 0.85;
-  state.lastActionToast = toastText;
-  state.toastTimer = 2.6;
+export function useChest(puzzle) {
+  if (puzzle.chestOpen) return 'already';
+  if (!puzzle.keyTaken) return 'locked';
+  puzzle.chestOpen = true;
+  puzzle.oilTaken = true;
+  puzzle.stage = 3;
+  return 'oil';
 }
 
 /**
- * Mengevaluasi interaksi pemain terhadap hotspot tertentu dan mengembalikan hasil narasi + perubahan state.
+ * Hasil klik lampu Fresnel. Tanpa minyak: sumbu kering, tidak terjadi apa
+ * pun. Dengan minyak: lampu menyala, stage 3 -> 4, game selesai.
  */
-export function evaluatePuzzleTransition(state, hotspotId) {
-  const selected = state.selectedItem;
+export function useLamp(puzzle) {
+  if (puzzle.lampLit) return 'already';
+  if (!puzzle.oilTaken) return 'dry';
+  puzzle.lampLit = true;
+  puzzle.stage = 4;
+  return 'lit';
+}
 
-  if (hotspotId === 'pak_darma') {
-    state.inspected.pak_darma = true;
-    state.talkCount += 1;
+/** Daftar item yang sedang ada di inventory, sesuai urutan slot. */
+export function inventoryItems(puzzle) {
+  const items = [];
+  if (puzzle.keyTaken) items.push('key');
+  if (puzzle.oilTaken) items.push('oil');
+  return items;
+}
 
-    if (state.stage === PUZZLE_STAGES.INTRO) {
-      state.stage = PUZZLE_STAGES.HINT_GIVEN;
-      triggerActionFeedback(state, 'pak_darma', 'Petunjuk didapat: ada yang tersembunyi di ruangan ini');
-      return { kind: 'darma_hint', speaker: 'Pak Darma' };
-    }
-    if (state.stage === PUZZLE_STAGES.HINT_GIVEN) {
-      triggerActionFeedback(state, 'pak_darma', 'Pak Darma menunjuk dinding batu di sekitarku');
-      return { kind: 'darma_remind_painting', speaker: 'Pak Darma' };
-    }
-    if (state.stage === PUZZLE_STAGES.KEY_FOUND) {
-      triggerActionFeedback(state, 'pak_darma', 'Pak Darma mengingat kunci peninggalan ayahnya');
-      return { kind: 'darma_after_key', speaker: 'Pak Darma' };
-    }
-    if (state.stage === PUZZLE_STAGES.OIL_FOUND) {
-      triggerActionFeedback(state, 'pak_darma', 'Pak Darma meminta menyalakan lampu');
-      return { kind: 'darma_after_oil', speaker: 'Pak Darma' };
-    }
-    triggerActionFeedback(state, 'pak_darma', 'Senja terjaga bersama Pak Darma');
-    return { kind: 'darma_victory', speaker: 'Pak Darma' };
-  }
-
-  if (hotspotId === 'lukisan') {
-    const seenBefore = state.inspected.lukisan;
-    state.inspected.lukisan = true;
-
-    if (state.stage === PUZZLE_STAGES.INTRO) {
-      triggerActionFeedback(state, 'lukisan', 'Lukisan pinisi tua bergantung miring');
-      return {
-        kind: seenBefore ? 'painting_reexamine' : 'painting_before_hint',
-        speaker: 'Catatan Magang',
-      };
-    }
-
-    if (state.stage === PUZZLE_STAGES.HINT_GIVEN && !state.paintingShifted) {
-      state.paintingShifted = true;
-      grantInventoryItem(state, ITEM_IDS.KEY);
-      state.selectedItem = ITEM_IDS.KEY;
-      state.stage = PUZZLE_STAGES.KEY_FOUND;
-      triggerActionFeedback(state, 'lukisan', '+ Kunci Kuningan masuk ke Tas Magang');
-      return { kind: 'painting_found_key', speaker: 'Catatan Magang' };
-    }
-
-    triggerActionFeedback(state, 'lukisan', 'Ceruk batu di balik lukisan kini kosong');
-    return { kind: 'painting_after_key', speaker: 'Catatan Magang' };
-  }
-
-  if (hotspotId === 'peti') {
-    const seenBefore = state.inspected.peti;
-    state.inspected.peti = true;
-
-    if (!state.chestOpen) {
-      if (hasInventoryItem(state, ITEM_IDS.KEY)) {
-        state.chestOpen = true;
-        state.keyUsed = true;
-        grantInventoryItem(state, ITEM_IDS.OIL);
-        state.selectedItem = ITEM_IDS.OIL;
-        state.stage = PUZZLE_STAGES.OIL_FOUND;
-        triggerActionFeedback(state, 'peti', '+ Minyak Lampu diambil dari peti kayu');
-        return { kind: 'chest_unlocked', speaker: 'Catatan Magang' };
-      }
-      triggerActionFeedback(state, 'peti', 'Peti terkunci gembok kuningan');
-      return {
-        kind: seenBefore ? 'chest_locked_again' : 'chest_locked',
-        speaker: 'Catatan Magang',
-      };
-    }
-
-    triggerActionFeedback(state, 'peti', 'Peti kayu sudah terbuka');
-    return { kind: 'chest_empty', speaker: 'Catatan Magang' };
-  }
-
-  if (hotspotId === 'lampu') {
-    const seenBefore = state.inspected.lampu;
-    state.inspected.lampu = true;
-
-    if (state.lampLit) {
-      triggerActionFeedback(state, 'lampu', 'Lensa Fresnel memancarkan cahaya ke selat');
-      return { kind: 'lamp_already_lit', speaker: 'Catatan Magang' };
-    }
-
-    if (hasInventoryItem(state, ITEM_IDS.OIL)) {
-      state.lampLit = true;
-      state.oilUsed = true;
-      state.selectedItem = null;
-      state.stage = PUZZLE_STAGES.LAMP_LIT;
-      triggerActionFeedback(state, 'lampu', 'Lampu menyala! Senja Terjaga');
-      return { kind: 'lamp_ignited', speaker: 'Pak Darma' };
-    }
-
-    if (selected === ITEM_IDS.KEY) {
-      triggerActionFeedback(state, 'lampu', 'Kunci bukan untuk sumbu lampu');
-      return { kind: 'lamp_wrong_key', speaker: 'Catatan Magang' };
-    }
-
-    triggerActionFeedback(state, 'lampu', 'Tangki minyak lampu masih kering');
-    return {
-      kind: seenBefore ? 'lamp_dry_again' : 'lamp_dry',
-      speaker: 'Catatan Magang',
-    };
-  }
-
-  return { kind: 'none', speaker: 'Catatan Magang' };
+/** Jumlah pip tahap yang sudah terisi di kotak dialog (0 sampai 4). */
+export function filledStagePips(puzzle) {
+  return puzzle.stage;
 }

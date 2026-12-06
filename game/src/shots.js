@@ -1,116 +1,105 @@
-// Mode screenshot staged deterministik (?shot=1|2|3) untuk evaluasi visual dan contact sheet.
-// Membekukan waktu animasi pada nilai tetap t sehingga setiap pemanggilan merender frame identik.
+// shots.js — mode screenshot: tiga frame beku untuk dossier.
+//
+// Query `?shot=1|2|3` membekukan waktu dan mengatur state tetap, supaya
+// screenshot yang diambil selalu identik:
+//   shot 1 (cover): peti terbuka, 2 objek di inventory, Darma di x 848
+//           mid-stride dekat peti, dialog sesudah minyak ditemukan,
+//           kursor di lampu. Waktu beku 2,8 detik.
+//   shot 2: awal permainan, dialog pembuka, inventory kosong, Darma di
+//           258, kursor di Darma. Waktu beku 1,4 detik.
+//   shot 3: lampu menyala, berkas + pantulan emas, spanduk akhir,
+//           Darma di 258. Waktu beku 4,2 detik.
+//
+// Nama file di shots.json: 1-peti-terbuka.jpg (cover, pertama menurut
+// nama), 2-senja-awal.jpg, 3-senja-terjaga.jpg.
 
-import { setDialogByKey } from './dialog.js';
-import { ITEM_IDS, PUZZLE_STAGES } from './puzzle.js';
+import { createPuzzleState } from './puzzle.js';
+import {
+  darmaDialogue, oilFoundDialogue, openingDialogue,
+} from './dialog.js';
 
-/**
- * Membaca parameter query ?shot=1|2|3 dari URL browser.
- * Mengembalikan nomor shot (1, 2, atau 3) atau null untuk mode bermain normal.
- */
-export function parseShotNumber(searchString) {
-  const params = new URLSearchParams(searchString);
+/** Waktu beku tiap shot, dalam detik. */
+export const SHOT_TIMES = { 1: 2.8, 2: 1.4, 3: 4.2 };
+
+/** Membaca nomor shot dari query string (mis. "?shot=2"), atau null. */
+export function shotFromQuery(query) {
+  const params = new URLSearchParams(query);
   const raw = params.get('shot');
-  if (raw === '1' || raw === '2' || raw === '3') {
-    return Number(raw);
-  }
+  if (raw === '1' || raw === '2' || raw === '3') return Number(raw);
   return null;
 }
 
 /**
- * Mengatur seluruh state permainan, dialog, dan posisi kursor ke keadaan tetap untuk shot 1, 2, atau 3.
- * Mengembalikan waktu tetap (frozenTimeSec) agar animasi dibekukan secara deterministik.
+ * Menerapkan preset shot ke objek game yang sudah dibuat main.js.
+ * Mengembalikan waktu beku shot tersebut. Game yang sudah di-preset
+ * tidak lagi merespons input (mode beku).
  */
-export function applyStagedShotState(shotNumber, puzzleState, dialogState, inputState) {
-  if (shotNumber === 1) {
-    // Shot 1 (COVER — file 1-*, pertama menurut nama): kunci ditemukan, lukisan
-    // bergeser, peti terbuka, 2 objek di inventory, Darma sudah berjalan ke peti.
-    // Frame dengan keenam elemen kriteria 1 sekaligus (seperti shot 3).
-    puzzleState.stage = PUZZLE_STAGES.OIL_FOUND;
-    puzzleState.inventory = [ITEM_IDS.KEY, ITEM_IDS.OIL];
-    puzzleState.selectedItem = ITEM_IDS.OIL;
-    puzzleState.paintingShifted = true;
-    puzzleState.chestOpen = true;
-    puzzleState.lampLit = false;
-    puzzleState.keyUsed = true;
-    puzzleState.oilUsed = false;
-    puzzleState.pulseHotspotId = 'peti';
-    puzzleState.pulseTimer = 0.45;
-    puzzleState.lastActionToast = '+ Minyak Lampu diambil dari peti kayu';
-    puzzleState.toastTimer = 2.0;
-    // Darma berdiri di kiri peti (berjalan ke sana: target 1048-200=848), pose mid-stride
-    puzzleState.darmaX = 848;
-    puzzleState.walkTargetX = null;
-    puzzleState.walking = true;
-    puzzleState.walkPhase = 0.5;
-    puzzleState.footstepRipple = { x: 848, y: 347, timer: 0.2 };
+export function applyShot(game, shot) {
+  if (shot === 1) return applyShotOne(game);
+  if (shot === 2) return applyShotTwo(game);
+  if (shot === 3) return applyShotThree(game);
+  return game.time;
+}
 
-    setDialogByKey(dialogState, 'darma_after_oil');
+/** Shot 1 — cover: peti terbuka, 2 objek, Darma dekat peti, kursor di lampu. */
+function applyShotOne(game) {
+  game.puzzle = createPuzzleState();
+  game.puzzle.stage = 3;
+  game.puzzle.hintGiven = true;
+  game.puzzle.paintingShifted = true;
+  game.puzzle.keyTaken = true;
+  game.puzzle.chestOpen = true;
+  game.puzzle.oilTaken = true;
+  game.darma.x = 848;
+  game.darma.targetX = 848;
+  game.darma.walking = true;
+  game.darma.phase = Math.PI / 2;
+  game.darma.facing = 1;
+  game.dialog = oilFoundDialogue();
+  game.toast = null;
+  game.cursorOverride = { x: 640, y: 118, verb: 'Nyalakan' };
+  game.hover = 'lamp';
+  game.frozen = true;
+  game.time = SHOT_TIMES[1];
+  return SHOT_TIMES[1];
+}
 
-    inputState.pointerX = 674;
-    inputState.pointerY = 128;
-    inputState.hoveredHotspotId = 'lampu';
-    inputState.hoveredSlotIndex = -1;
-    inputState.hoveredRestart = false;
-    return 2.8;
-  }
+/** Shot 2 — awal: dialog pembuka, inventory kosong, Darma di rumah. */
+function applyShotTwo(game) {
+  game.puzzle = createPuzzleState();
+  game.darma.x = 258;
+  game.darma.targetX = 258;
+  game.darma.walking = false;
+  game.darma.phase = 0;
+  game.dialog = openingDialogue();
+  game.toast = null;
+  game.cursorOverride = { x: 258, y: 240, verb: 'Bicara' };
+  game.hover = 'darma';
+  game.frozen = true;
+  game.time = SHOT_TIMES[2];
+  return SHOT_TIMES[2];
+}
 
-  if (shotNumber === 2) {
-    // Shot 2: awal permainan — dialog Pak Darma, 3 hotspot jelas aktif, inventory kosong
-    puzzleState.stage = PUZZLE_STAGES.INTRO;
-    puzzleState.inventory = [];
-    puzzleState.selectedItem = null;
-    puzzleState.paintingShifted = false;
-    puzzleState.chestOpen = false;
-    puzzleState.lampLit = false;
-    puzzleState.keyUsed = false;
-    puzzleState.oilUsed = false;
-    puzzleState.pulseHotspotId = null;
-    puzzleState.pulseTimer = 0;
-    puzzleState.lastActionToast = '';
-    puzzleState.toastTimer = 0;
-    puzzleState.darmaX = 258;
-    puzzleState.walkTargetX = null;
-    puzzleState.walking = false;
-    puzzleState.walkPhase = 0;
-    puzzleState.footstepRipple = null;
-
-    setDialogByKey(dialogState, 'opening');
-
-    inputState.pointerX = 292;
-    inputState.pointerY = 205;
-    inputState.hoveredHotspotId = 'pak_darma';
-    inputState.hoveredSlotIndex = -1;
-    inputState.hoveredRestart = false;
-    return 1.4;
-  }
-
-  // Shot 3 (Akhir): lampu menyala, sorot emas menyapu laut senja, layar akhir "Senja Terjaga"
-  puzzleState.stage = PUZZLE_STAGES.LAMP_LIT;
-  puzzleState.inventory = [ITEM_IDS.KEY, ITEM_IDS.OIL];
-  puzzleState.selectedItem = null;
-  puzzleState.paintingShifted = true;
-  puzzleState.chestOpen = true;
-  puzzleState.lampLit = true;
-  puzzleState.keyUsed = true;
-  puzzleState.oilUsed = true;
-  puzzleState.pulseHotspotId = null;
-  puzzleState.pulseTimer = 0;
-  puzzleState.lastActionToast = '';
-  puzzleState.toastTimer = 0;
-  puzzleState.darmaX = 258;
-  puzzleState.walkTargetX = null;
-  puzzleState.walking = false;
-  puzzleState.walkPhase = 0;
-  puzzleState.footstepRipple = null;
-
-  setDialogByKey(dialogState, 'lamp_ignited');
-
-  inputState.pointerX = 1138;
-  inputState.pointerY = 116;
-  inputState.hoveredHotspotId = null;
-  inputState.hoveredSlotIndex = -1;
-  // hoveredRestart sengaja false: label kursor "Main Lagi [R]" menumpuk teks tombol bila true
-  inputState.hoveredRestart = false;
-  return 4.2;
+/** Shot 3 — akhir: lampu menyala, berkas emas, spanduk SENJA TERJAGA. */
+function applyShotThree(game) {
+  game.puzzle = createPuzzleState();
+  game.puzzle.stage = 4;
+  game.puzzle.hintGiven = true;
+  game.puzzle.paintingShifted = true;
+  game.puzzle.keyTaken = true;
+  game.puzzle.chestOpen = true;
+  game.puzzle.oilTaken = true;
+  game.puzzle.lampLit = true;
+  game.darma.x = 258;
+  game.darma.targetX = 258;
+  game.darma.walking = false;
+  game.darma.phase = 0;
+  game.dialog = darmaDialogue(4);
+  game.toast = null;
+  game.cursorOverride = null;
+  game.hover = null;
+  game.mouse = { x: 640, y: 220, inside: false };
+  game.frozen = true;
+  game.time = SHOT_TIMES[3];
+  return SHOT_TIMES[3];
 }
