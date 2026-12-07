@@ -1,20 +1,23 @@
-// serve.ts — server statis kecil untuk memainkan game secara lokal.
-//
-// Jalankan `node serve.ts`, lalu buka http://localhost:8080 di browser
-// desktop. Server ini hanya melayani file di bawah game/ dan menolak
-// path apa pun yang keluar dari sana. Bukan server produksi.
-
-import { createReadStream, statSync } from 'node:fs';
+// serve.ts — server HTTP statis lokal khusus pemotretan & uji main.
+// Menyajikan ./game di 127.0.0.1; port dari --port <n> (default 8080).
+import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(fileURLToPath(new URL('./game', import.meta.url)));
-const portArg = process.argv.indexOf('--port');
-const wanted = portArg === -1 ? 8080 : Number(process.argv[portArg + 1]);
-const port = Number.isInteger(wanted) && wanted > 0 && wanted < 65536 ? wanted : 8080;
+const gameDir = fileURLToPath(new URL('./game', import.meta.url));
 
-const TYPES: Record<string, string> = {
+function parsePort(argv: string[]): number {
+  const idx = argv.indexOf('--port');
+  if (idx === -1) return 8080;
+  const value = Number(argv[idx + 1]);
+  if (!Number.isInteger(value) || value < 1 || value > 65535) {
+    throw new Error('Port tidak valid: ' + argv[idx + 1]);
+  }
+  return value;
+}
+
+const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -26,36 +29,41 @@ const TYPES: Record<string, string> = {
   '.ico': 'image/x-icon',
 };
 
-createServer((request, response) => {
-  const url = new URL(request.url ?? '/', 'http://localhost');
-  let pathname: string;
+const port = parsePort(process.argv.slice(2));
+
+const server = createServer((req, res) => {
+  let urlPath: string;
   try {
-    pathname = decodeURIComponent(url.pathname);
+    urlPath = decodeURIComponent(new URL(req.url ?? '/', 'http://127.0.0.1').pathname);
   } catch {
-    response.writeHead(400).end('bad request');
+    res.writeHead(400, { 'content-type': 'text/plain' });
+    res.end('400 Bad request');
     return;
   }
-  if (pathname.endsWith('/')) pathname += 'index.html';
-  const file = resolve(join(root, normalize(pathname)));
-  if (file !== root && !file.startsWith(root + sep)) {
-    response.writeHead(403).end('forbidden');
+  if (urlPath.endsWith('/')) urlPath += 'index.html';
+  const filePath = normalize(join(gameDir, urlPath));
+  if (!filePath.startsWith(gameDir)) {
+    res.writeHead(403, { 'content-type': 'text/plain' });
+    res.end('403 Forbidden');
     return;
   }
-  let size: number;
+  let body: Buffer;
   try {
-    const stats = statSync(file);
-    if (!stats.isFile()) throw new Error('not a file');
-    size = stats.size;
+    if (!statSync(filePath).isFile()) throw new Error('not a file');
+    body = readFileSync(filePath);
   } catch {
-    response.writeHead(404).end('not found');
+    res.writeHead(404, { 'content-type': 'text/plain' });
+    res.end('404 Not found');
     return;
   }
-  response.writeHead(200, {
-    'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
-    'content-length': size,
+  res.writeHead(200, {
+    'content-type': CONTENT_TYPES[extname(filePath)] ?? 'application/octet-stream',
+    'content-length': body.length,
     'cache-control': 'no-store',
   });
-  createReadStream(file).pipe(response);
-}).listen(port, '127.0.0.1', () => {
-  console.log(`game/ is on http://localhost:${port}`);
+  res.end(body);
+});
+
+server.listen(port, '127.0.0.1', () => {
+  console.log('Mercusuar Tanjung Senja disajikan di http://127.0.0.1:' + port + '/');
 });

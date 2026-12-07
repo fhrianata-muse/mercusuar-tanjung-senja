@@ -1,105 +1,89 @@
-// shots.js — mode screenshot: tiga frame beku untuk dossier.
-//
-// Query `?shot=1|2|3` membekukan waktu dan mengatur state tetap, supaya
-// screenshot yang diambil selalu identik:
-//   shot 1 (cover): peti terbuka, 2 objek di inventory, Darma di x 848
-//           mid-stride dekat peti, dialog sesudah minyak ditemukan,
-//           kursor di lampu. Waktu beku 2,8 detik.
-//   shot 2: awal permainan, dialog pembuka, inventory kosong, Darma di
-//           258, kursor di Darma. Waktu beku 1,4 detik.
-//   shot 3: lampu menyala, berkas + pantulan emas, spanduk akhir,
-//           Darma di 258. Waktu beku 4,2 detik.
-//
-// Nama file di shots.json: 1-peti-terbuka.jpg (cover, pertama menurut
-// nama), 2-senja-awal.jpg, 3-senja-terjaga.jpg.
+// shots.js — parser ?shot=1|2|3 dan tiga preset state/waktu beku yang
+// deterministik untuk pemotretan dossier. Preset menyusun ulang state puzzle
+// persis seperti capaian main sah pada tahap cerita yang sama.
 
-import { createPuzzleState } from './puzzle.js';
-import {
-  darmaDialogue, oilFoundDialogue, openingDialogue,
-} from './dialog.js';
+import { chestDialogue, darmaDialogue } from './dialog.js';
 
-/** Waktu beku tiap shot, dalam detik. */
-export const SHOT_TIMES = { 1: 2.8, 2: 1.4, 3: 4.2 };
+export const SHOT_FROZEN_TIMES = { 1: 2.8, 2: 1.6, 3: 4.2 };
 
-/** Membaca nomor shot dari query string (mis. "?shot=2"), atau null. */
-export function shotFromQuery(query) {
-  const params = new URLSearchParams(query);
+export function parseShotNumber(search) {
+  const params = new URLSearchParams(search);
   const raw = params.get('shot');
   if (raw === '1' || raw === '2' || raw === '3') return Number(raw);
   return null;
 }
 
-/**
- * Menerapkan preset shot ke objek game yang sudah dibuat main.js.
- * Mengembalikan waktu beku shot tersebut. Game yang sudah di-preset
- * tidak lagi merespons input (mode beku).
- */
-export function applyShot(game, shot) {
-  if (shot === 1) return applyShotOne(game);
-  if (shot === 2) return applyShotTwo(game);
-  if (shot === 3) return applyShotThree(game);
-  return game.time;
+function setPuzzle(game, flags) {
+  Object.assign(game.puzzle, {
+    talkedToDarma: false,
+    logbookRead: false,
+    paintingShifted: false,
+    keyTaken: false,
+    chestOpen: false,
+    oilTaken: false,
+    lampLit: false,
+    ...flags,
+  });
 }
 
-/** Shot 1 — cover: peti terbuka, 2 objek, Darma dekat peti, kursor di lampu. */
-function applyShotOne(game) {
-  game.puzzle = createPuzzleState();
-  game.puzzle.stage = 3;
-  game.puzzle.hintGiven = true;
-  game.puzzle.paintingShifted = true;
-  game.puzzle.keyTaken = true;
-  game.puzzle.chestOpen = true;
-  game.puzzle.oilTaken = true;
-  game.darma.x = 848;
-  game.darma.targetX = 848;
-  game.darma.walking = true;
-  game.darma.phase = Math.PI / 2;
-  game.darma.facing = 1;
-  game.dialog = oilFoundDialogue();
-  game.toast = null;
-  game.cursorOverride = { x: 640, y: 118, verb: 'Nyalakan' };
-  game.hover = 'lamp';
+function setDarma(game, darma) {
+  Object.assign(game.darma, {
+    x: 236,
+    targetX: 236,
+    walking: false,
+    phase: 0,
+    facing: 1,
+    bob: 0,
+    ...darma,
+  });
+}
+
+export function applyShotPreset(game, shotNumber) {
   game.frozen = true;
-  game.time = SHOT_TIMES[1];
-  return SHOT_TIMES[1];
-}
-
-/** Shot 2 — awal: dialog pembuka, inventory kosong, Darma di rumah. */
-function applyShotTwo(game) {
-  game.puzzle = createPuzzleState();
-  game.darma.x = 258;
-  game.darma.targetX = 258;
-  game.darma.walking = false;
-  game.darma.phase = 0;
-  game.dialog = openingDialogue();
   game.toast = null;
-  game.cursorOverride = { x: 258, y: 240, verb: 'Bicara' };
-  game.hover = 'darma';
-  game.frozen = true;
-  game.time = SHOT_TIMES[2];
-  return SHOT_TIMES[2];
-}
-
-/** Shot 3 — akhir: lampu menyala, berkas emas, spanduk SENJA TERJAGA. */
-function applyShotThree(game) {
-  game.puzzle = createPuzzleState();
-  game.puzzle.stage = 4;
-  game.puzzle.hintGiven = true;
-  game.puzzle.paintingShifted = true;
-  game.puzzle.keyTaken = true;
-  game.puzzle.chestOpen = true;
-  game.puzzle.oilTaken = true;
-  game.puzzle.lampLit = true;
-  game.darma.x = 258;
-  game.darma.targetX = 258;
-  game.darma.walking = false;
-  game.darma.phase = 0;
-  game.dialog = darmaDialogue(4);
-  game.toast = null;
-  game.cursorOverride = null;
+  game.time = SHOT_FROZEN_TIMES[shotNumber] ?? 0;
+  game.logbookOpen = false;
   game.hover = null;
-  game.mouse = { x: 640, y: 220, inside: false };
-  game.frozen = true;
-  game.time = SHOT_TIMES[3];
-  return SHOT_TIMES[3];
+  game.cursorOverride = null;
+
+  if (shotNumber === 1) {
+    setPuzzle(game, {
+      talkedToDarma: true,
+      logbookRead: true,
+      paintingShifted: true,
+      keyTaken: true,
+      chestOpen: true,
+      oilTaken: true,
+    });
+    setDarma(game, { x: 1012, targetX: 1012, walking: true, phase: Math.PI * 0.45, facing: 1 });
+    game.darma.bob = Math.abs(Math.sin(game.darma.phase)) * 3.2;
+    game.dialog = chestDialogue('oil_taken');
+    game.hover = 'lamp';
+    game.cursorOverride = { x: 640, y: 120, verb: 'Nyalakan' };
+  } else if (shotNumber === 2) {
+    setPuzzle(game, {
+      talkedToDarma: true,
+      logbookRead: true,
+      paintingShifted: true,
+      keyTaken: true,
+    });
+    setDarma(game, { x: 788, targetX: 788 });
+    game.dialog = darmaDialogue('both_ready');
+    game.logbookOpen = true;
+    game.cursorOverride = { x: 962, y: 50, verb: 'Tutup' };
+  } else if (shotNumber === 3) {
+    setPuzzle(game, {
+      talkedToDarma: true,
+      logbookRead: true,
+      paintingShifted: true,
+      keyTaken: true,
+      chestOpen: true,
+      oilTaken: true,
+      lampLit: true,
+    });
+    setDarma(game, { x: 236, targetX: 236 });
+    game.dialog = darmaDialogue('lit');
+    game.mouse = { x: 640, y: 220, inside: false };
+  }
+  return game;
 }

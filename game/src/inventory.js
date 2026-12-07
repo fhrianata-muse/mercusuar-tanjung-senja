@@ -1,63 +1,89 @@
-// inventory.js — strip inventory dua slot di bawah layar.
-//
-// Slot 1: Kunci Kuningan. Slot 2: Minyak Lampu. Slot yang belum terisi
-// tampil kosong dengan garis putus-putus dan label redup; slot terisi
-// menampilkan ikon prosedural dan nama benda. Pemain bisa memilih slot
-// dengan klik atau tombol keyboard 1 dan 2 — pilihan hanya penanda visual,
-// rantai puzzle tidak membutuhkan item dipilih untuk dipakai.
+// inventory.js — Tas Magang 2 slot: definisi item, kepemilikan/pemakaian dari
+// state puzzle, label status, toggle pilihan, dan ikon prosedural kedua item.
 
-/** Definisi dua item: id, nama, dan kunci slotnya (1 atau 2). */
-export const ITEMS = [
+export const INVENTORY_ITEMS = [
   { id: 'key', slot: 1, name: 'Kunci Kuningan' },
   { id: 'oil', slot: 2, name: 'Minyak Lampu' },
 ];
 
-/** State inventory baru: kosong, tidak ada yang dipilih. */
-export function createInventory() {
+export function createInventoryState() {
   return { selected: null };
 }
 
-/** Apakah item dengan id tersebut sedang dimiliki? */
-export function hasItem(puzzle, itemId) {
-  if (itemId === 'key') return puzzle.keyTaken;
-  if (itemId === 'oil') return puzzle.oilTaken;
+export function ownsItem(puzzle, id) {
+  if (id === 'key') return puzzle.keyTaken;
+  if (id === 'oil') return puzzle.oilTaken;
   return false;
 }
 
-/** Item apa saja yang sedang dimiliki, sesuai urutan slot. */
-export function ownedItems(puzzle) {
-  return ITEMS.filter((item) => hasItem(puzzle, item.id));
+export function isItemUsed(puzzle, id) {
+  if (id === 'key') return puzzle.chestOpen;
+  if (id === 'oil') return puzzle.lampLit;
+  return false;
 }
 
-/**
- * Memilih slot inventory. Mengembalikan id item yang dipilih, atau null
- * bila slot kosong (klik slot kosong membatalkan pilihan).
- */
-export function selectSlot(inventory, puzzle, slotIndex) {
-  const item = ITEMS[slotIndex];
-  if (!item) return inventory.selected;
-  if (!hasItem(puzzle, item.id)) {
-    inventory.selected = null;
-    return null;
+export function itemStatusLabel(puzzle, id) {
+  if (!ownsItem(puzzle, id)) return 'Belum didapat';
+  if (isItemUsed(puzzle, id)) return 'Sudah dipakai';
+  return 'Siap digunakan';
+}
+
+export function toggleInventorySlot(inv, puzzle, slotIndex) {
+  const item = INVENTORY_ITEMS[slotIndex];
+  if (!item || !ownsItem(puzzle, item.id)) {
+    inv.selected = null;
+    return inv.selected;
   }
-  inventory.selected = inventory.selected === item.id ? null : item.id;
-  return inventory.selected;
+  inv.selected = inv.selected === item.id ? null : item.id;
+  return inv.selected;
 }
 
-/** Memilih lewat tombol keyboard: '1' untuk slot 1, '2' untuk slot 2. */
-export function selectByKey(inventory, puzzle, key) {
-  if (key === '1') return selectSlot(inventory, puzzle, 0);
-  if (key === '2') return selectSlot(inventory, puzzle, 1);
-  return inventory.selected;
+// Ikon kunci kuningan digambar pada kotak lokal 44x26 lalu diskalakan ctx.
+export function drawBrassKeyIcon(ctx, x, y, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = '#D9A441';
+  ctx.fillStyle = '#D9A441';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(11, 13, 7, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillRect(17, 11.4, 22, 3.2);
+  ctx.fillRect(31, 14.6, 3.4, 6.5);
+  ctx.fillRect(37, 14.6, 3.4, 8.5);
+  ctx.restore();
 }
 
-/** Item yang sedang dipilih, atau null bila tidak ada. */
-export function selectedItem(inventory) {
-  return inventory.selected;
-}
-
-/** Nama item untuk label di bawah ikon slot. */
-export function itemName(itemId) {
-  const found = ITEMS.find((item) => item.id === itemId);
-  return found ? found.name : '';
+// Ikon botol minyak kaca zamrud pada kotak lokal 26x34 lalu diskalakan ctx.
+export function drawOilBottleIcon(ctx, x, y, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  // Leher + gabus.
+  ctx.fillStyle = '#3B7544';
+  ctx.fillRect(10, 5, 6, 6);
+  ctx.fillStyle = '#C9A162';
+  ctx.fillRect(9.6, 0.6, 6.8, 5);
+  // Badan kaca + isi.
+  ctx.fillStyle = '#2F6438';
+  ctx.beginPath();
+  ctx.roundRect(3, 11, 20, 22, 4);
+  ctx.fill();
+  ctx.fillStyle = '#4B884D';
+  ctx.beginPath();
+  ctx.roundRect(5.4, 17, 15.2, 13.6, 3);
+  ctx.fill();
+  // Label kertas + garis.
+  ctx.fillStyle = '#F2E7CE';
+  ctx.fillRect(6.4, 19.4, 13.2, 8.4);
+  ctx.strokeStyle = '#7A542B';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(8.4, 22.6);
+  ctx.lineTo(17.6, 22.6);
+  ctx.moveTo(8.4, 25.4);
+  ctx.lineTo(15.8, 25.4);
+  ctx.stroke();
+  ctx.restore();
 }
